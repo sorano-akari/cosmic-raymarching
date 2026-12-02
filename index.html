@@ -150,7 +150,6 @@
   <div id="hint">
     1本指ドラッグ / 左ドラッグ : 3D回転 (Orbit)<br>
     2本指ドラッグ / 右(Shift)ドラッグ : 平行移動 (Pan)<br>
-    Alt(Option)ドラッグ / ダブルタップ : 透過スコープ移動<br>
     2本指ピンチ / ホイール : 拡大縮小 (Zoom)
   </div>
   <div id="status-toast">CALCULATING MUOGRAPHY...</div>
@@ -168,7 +167,7 @@
         <span>フラクタル次数 [ トゲ ]</span>
         <span class="val-display" id="val-power">6.0</span>
       </div>
-      <input type="range" id="slider-power" min="2.0" max="10.0" step="0.1" value="6.0">
+      <input type="range" id="slider-power" min="2.0" max="30.0" step="0.1" value="6.0">
     </div>
 
     <div class="control-group">
@@ -181,31 +180,24 @@
 
     <div class="control-group">
       <label class="checkbox-row">
-        <input type="checkbox" id="check-xray" checked>
-        <span>内部透過モード (外皮を剥がして透視)</span>
+        <input type="checkbox" id="check-cutaway" checked>
+        <span>3D断面切り取り (x &gt; a, y &gt; b, z &gt; c)</span>
       </label>
       <div class="control-label" style="margin-top:4px;">
-        <span>内部透過径 (Penetration Radius)</span>
-        <span class="val-display" id="val-scope">0.65</span>
+        <span>断面位置 a (X)</span>
+        <span class="val-display" id="val-cutx">0.00</span>
       </div>
-      <input type="range" id="slider-scope" min="0.1" max="1.5" step="0.05" value="0.65">
+      <input type="range" id="slider-cutx" min="-1.6" max="1.6" step="0.02" value="0.00">
       <div class="control-label" style="margin-top:4px;">
-        <span>透過位置 X / Y [ スキャン ]</span>
-        <span class="val-display"><span id="val-scopex">0.00</span>, <span id="val-scopey">0.00</span></span>
+        <span>断面位置 b (Y)</span>
+        <span class="val-display" id="val-cuty">0.00</span>
       </div>
-      <div style="display:flex; gap:8px;">
-        <input type="range" id="slider-scopex" min="-1.0" max="1.0" step="0.02" value="0.00" title="透過位置 X">
-        <input type="range" id="slider-scopey" min="-1.0" max="1.0" step="0.02" value="0.00" title="透過位置 Y">
-      </div>
-      <label class="checkbox-row" style="margin-top:6px; color:#94a3b8;">
-        <input type="checkbox" id="check-autoscan">
-        <span>自動スキャン (Auto Scan)</span>
-      </label>
+      <input type="range" id="slider-cuty" min="-1.6" max="1.6" step="0.02" value="0.00">
       <div class="control-label" style="margin-top:4px;">
-        <span>自動スキャン速度 (Scan Speed)</span>
-        <span class="val-display" id="val-scanspeed">1.0</span>
+        <span>断面位置 c (Z)</span>
+        <span class="val-display" id="val-cutz">0.00</span>
       </div>
-      <input type="range" id="slider-scanspeed" min="0.1" max="5.0" step="0.1" value="1.0">
+      <input type="range" id="slider-cutz" min="-1.6" max="1.6" step="0.02" value="0.00">
     </div>
 
     <div class="control-group">
@@ -246,7 +238,7 @@
 
     <div class="control-group">
       <div class="control-label">
-        <span>空間折り返し [ ブロック化 ]</span>
+        <span>空間折り返し [ 万華鏡ミラー ]</span>
         <span class="val-display" id="val-fold">0.00</span>
       </div>
       <input type="range" id="slider-fold" min="0.0" max="1.0" step="0.02" value="0.00">
@@ -262,10 +254,31 @@
 
     <div class="control-group">
       <div class="control-label">
-        <span>内部ねじれ角 [ 渦巻き ]</span>
-        <span class="val-display" id="val-twist">0.35</span>
+        <span>空間のねじれ [ 銀河の渦巻き ]</span>
+        <span class="val-display" id="val-twist">0.00</span>
       </div>
-      <input type="range" id="slider-twist" min="0.0" max="3.14" step="0.05" value="0.35">
+      <input type="range" id="slider-twist" min="0.0" max="1.0" step="0.02" value="0.00">
+    </div>
+
+    <div class="control-group">
+      <div class="control-label">
+        <span style="color:#00e5ff;">限界透視深度 [ 表面 〜 コア ]</span>
+        <span class="val-display" id="val-penetration">0.50</span>
+      </div>
+      <input type="range" id="slider-penetration" min="0.0" max="1.0" step="0.02" value="0.50" title="1.0に近づくほど奥深くまで透視します">
+    </div>
+
+    <div class="control-group" style="background: rgba(0,0,0,0.2); padding: 8px; border-radius: 4px;">
+      <div class="control-label">
+        <span style="color:#e0f2fe;">被写界深度 [ ボケ量 / Aperture ]</span>
+        <span class="val-display" id="val-aperture">0.00</span>
+      </div>
+      <input type="range" id="slider-aperture" min="0.0" max="0.15" step="0.01" value="0.00">
+      <div class="control-label" style="margin-top:6px;">
+        <span style="color:#e0f2fe;">ピント距離 [ Focus Dist ]</span>
+        <span class="val-display" id="val-focus">2.60</span>
+      </div>
+      <input type="range" id="slider-focus" min="1.0" max="4.0" step="0.05" value="2.60">
     </div>
 
     <div class="control-group">
@@ -286,6 +299,17 @@
 
     <div class="control-group">
       <div class="control-label">
+        <span>密度マッピング範囲 [ 下限 / 上限 ]</span>
+        <span class="val-display"><span id="val-densmin">0.00</span> - <span id="val-densmax">1.00</span></span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <input type="range" id="slider-densmin" min="0.0" max="1.0" step="0.02" value="0.00" title="密度下限">
+        <input type="range" id="slider-densmax" min="0.0" max="1.0" step="0.02" value="1.00" title="密度上限">
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="control-label">
         <span>マルチカラー周期 [ 色のループ ]</span>
         <span class="val-display" id="val-rainbow">1.00</span>
       </div>
@@ -294,32 +318,42 @@
 
     <div class="control-group">
       <div class="control-label">
-        <span>ミュオン飛跡 本数 / 引き直し</span>
+        <span>ミュオン飛跡 本数 [ 対数軸 0〜1000 ]</span>
         <span class="val-display" id="val-trackcount">0</span>
       </div>
       <div style="display:flex; gap:8px; align-items:center;">
-        <input type="range" id="slider-trackcount" min="0" max="64" step="1" value="0" style="flex:1;">
+        <input type="range" id="slider-trackcount" min="0" max="100" step="1" value="0" style="flex:1;">
         <button class="btn" id="btn-reroll-tracks" style="padding:3px 8px; white-space:nowrap;">🎲 飛跡引き直し</button>
       </div>
+      <div style="display:flex; gap:6px; align-items:center; margin-top:4px;">
+        <button class="btn" id="btn-muon-play" style="padding:4px 10px; white-space:nowrap;">▶ 再生</button>
+        <select id="select-muon-anim" class="btn" style="flex:1; padding:4px 6px; background:#0f172a;">
+          <option value="accumulate">累積モード（5秒で全本数蓄積）</option>
+          <option value="real">リアルモード（通過＋残光ループ）</option>
+        </select>
+      </div>
+      <label class="checkbox-row" style="margin-top:4px;">
+        <input type="checkbox" id="check-muon-cos2" checked>
+        <span>cos²θ 分布（OFFで上半球 2π 等方分布）</span>
+      </label>
+      <div class="control-label" style="margin-top:4px;">
+        <span>ミュオン最大エネルギー E_max</span>
+        <span class="val-display" id="val-muon-emax">2.50</span>
+      </div>
+      <input type="range" id="slider-muon-emax" min="0.25" max="8.0" step="0.05" value="2.50">
       <div class="control-label" style="margin-top:4px;">
         <span>ミュオン飛跡 輝度 (Track Intensity)</span>
         <span class="val-display" id="val-tracks">1.00</span>
       </div>
       <input type="range" id="slider-tracks" min="0.0" max="2.5" step="0.05" value="1.00">
     </div>
-    
-    <div class="control-group" id="group-targettime" style="display: none; border-top: 1px solid rgba(0, 229, 255, 0.25); padding-top: 12px; margin-top: 4px;">
-      <div class="control-label">
-        <span style="color: #ffaa00; font-weight: bold;">🔥 限界突破 目標レンダリング時間</span>
-        <span class="val-display" style="color: #ffaa00;"><span id="val-targettime">10</span> 分</span>
-      </div>
-      <input type="range" id="slider-targettime" min="1" max="120" step="1" value="10">
-      <div style="font-size: 10px; color: rgba(255,255,255,0.5); margin-top: 4px; line-height: 1.3;">
-        ※テスト計算を行い、この目標時間で極限のディテールが描画されるようレイマーチング精度を自動最適化します。
-      </div>
-    </div>
   </div>
 
+  <div style="display:flex; gap:8px; margin-top:8px;">
+    <button class="btn" id="btn-export-settings" style="flex:1; padding:7px;">💾 設定を保存 (JSON)</button>
+    <button class="btn" id="btn-import-settings" style="flex:1; padding:7px;">📂 設定を読み込み</button>
+    <input type="file" id="input-import-settings" accept=".json,application/json" style="display:none;">
+  </div>
   <button class="btn btn-primary" id="btn-save">高解像度で保存 (2160 × 2160 正方形 PNG)</button>
 </div>
 
@@ -332,27 +366,33 @@ const state = {
   density: 22.0,
   rotX: 0.40,
   rotY: 0.25,
-  xrayMode: 1.0,
-  scopeRadius: 0.65,
-  scopeX: 0.0,
-  scopeY: 0.0,
+  cutawayMode: 1.0,
+  cutX: 0.0,
+  cutY: 0.0,
+  cutZ: 0.0,
   fold: 0.0,
   julia: 0.0,
-  twist: 0.35,
+  twist: 0.0,
+  penetration: 0.50,
+  aperture: 0.0,
+  focusDist: 2.60,
   minIter: 0.0,
   maxIter: 12.0,
+  densMin: 0.0,
+  densMax: 1.0,
   rainbow: 1.0,
   muonTracks: 1.0,
   muonCount: 0.0,
   muonSeed: 1.0,
+  muonCos2: 1.0,
+  muonEmax: 2.50,
+  muonAnimPlaying: false,
+  muonAnimMode: 0.0, // 0: 静止画, 1: 累積, 2: リアル
+  muonAnimTime: 0.0,
   pan: new THREE.Vector2(0.0, 0.0),
   zoom: 1.0,
-  autoScan: false,
-  scanTime: 0.0,
-  scanSpeed: 1.0,
-  targetTime: 10.0, // 目標レンダリング時間(分)
   isLimitBreak: false,
-  isRendering: false,
+    isRendering: false,
   cancelRender: false,
   // 外部パレット（初期値：チェレンコフ）
   outerStart: new THREE.Color(0x020b26),
@@ -392,36 +432,45 @@ const vertexShader = `
 `;
 
 // isLimitBreakフラグに応じて、forループの上限などを強力にしたシェーダー文字列を返す
-function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.003) {
+function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.003, optFractalIter = 600) {
   const RAY_STEPS = isLimitBreak ? Math.floor(optRaySteps).toString() : '90';
   const RAY_STEP_MIN = isLimitBreak ? optRayStepMin.toFixed(6) : '0.012';
   const RAY_MAX_DIST = isLimitBreak ? '6.5' : '4.6';
   const MUON_STEPS = isLimitBreak ? '32' : '10';
   
-  // 限界突破時は反復回数を強制的にブースト（最低250回、最大1200回のディテール保証）
-  const ITER_BOOST = isLimitBreak ? 'clamp(u_maxIter, 250.0, 1200.0)' : 'u_maxIter';
+  // 【修正】UIのmaxIterに縛られず、目標時間に応じて指定された膨大な反復回数（最大2500回など）を完全に実行する
+  const ITER_BOOST = isLimitBreak ? `${Math.floor(optFractalIter)}.0` : 'u_maxIter';
 
   return `
   precision highp float;
 
   uniform vec2 u_resolution;
+  uniform vec2 u_subpixel;
   uniform vec2 u_pan;
   uniform float u_zoom;
   uniform float u_power;
   uniform float u_density;
   uniform vec2 u_rot;
-  uniform float u_xrayMode;
-  uniform float u_scopeRadius;
-  uniform vec2 u_scopePos;
+  uniform float u_cutawayMode;
+  uniform vec3 u_cutPos;
   uniform float u_fold;
   uniform float u_julia;
   uniform float u_twist;
+  uniform float u_penetration;
+  uniform float u_aperture;
+  uniform float u_focusDist;
   uniform float u_minIter;
   uniform float u_maxIter;
+  uniform float u_densMin;
+  uniform float u_densMax;
   uniform float u_rainbow;
   uniform float u_muonTracks;
   uniform float u_muonCount;
   uniform float u_muonSeed;
+  uniform float u_muonCos2;
+  uniform float u_muonEmax;
+  uniform float u_muonAnimMode;
+  uniform float u_muonAnimTime;
   uniform vec3 u_outerStart;
   uniform vec3 u_outerMid;
   uniform vec3 u_outerEnd;
@@ -442,44 +491,50 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
     return a + b * cos(6.283185 * (vec3(1.0, 1.0, 1.0) * t + d));
   }
 
-  // 密度・反復の範囲に下限・上限を設け、パレット全体（cStart -> cMid -> cEnd）に割り当てる関数
-  // 範囲外のアンダーフロー/オーバーフローは両端の色にクランプする
+  // 現在のパレットの3色グラデーションに沿って反復周期カラーを生成する関数
   vec3 evalPalette(float t, vec3 cStart, vec3 cMid, vec3 cEnd, float isFullRainbow) {
     if (isFullRainbow > 0.5) {
       return cosinePalette(t, vec3(0.52), vec3(0.48), vec3(0.0, 0.33, 0.67));
     }
-    // TODO: 必要に応じて下限(minLimit)・上限(maxLimit)を調整可能
-    float minLimit = 0.0;
-    float maxLimit = 1.0;
-    float tc = clamp((t - minLimit) / max(0.0001, maxLimit - minLimit), 0.0, 1.0);
-    
-    if (tc < 0.5) {
-      return mix(cStart, cMid, tc * 2.0);
+    // 0.0 -> 1.0 -> 0.0 の三角波でパレット内の3色を滑らかに往復・循環させる
+    float w = 1.0 - abs(fract(t) * 2.0 - 1.0);
+    w = smoothstep(0.0, 1.0, w);
+    if (w < 0.5) {
+      return mix(cStart, cMid, w * 2.0);
     } else {
-      return mix(cMid, cEnd, (tc - 0.5) * 2.0);
+      return mix(cMid, cEnd, (w - 0.5) * 2.0);
     }
   }
 
   // 戻り値: x = SDF距離, y = 骨格密度(OrbitTrap), z = 正規化反復回数
   vec3 map(vec3 p) {
     vec3 w = p;
+
+    // マクロ空間変形（銀河の渦巻き ＆ 万華鏡ミラー）
+    // 空間全体の中心からの距離に応じたねじれと、対称性の高い空間折り畳みを適用
+    float theta = length(w) * u_twist * 3.0;
+    w.xy *= rot(theta);
+    w.xz *= rot(theta * 0.5);
+    if(u_fold > 0.0) {
+      w = abs(w) - u_fold * 1.5;
+      w = abs(w) - u_fold * 0.75;
+      // 軸の入れ替えを行うことで、より複雑で幾何学的な万華鏡構造を生成
+      if(w.x < w.y) w.xy = w.yx;
+      if(w.x < w.z) w.xz = w.zx;
+      if(w.y < w.z) w.yz = w.zy;
+    }
+
     float m = dot(w, w);
     float dz = 1.0;
     float trap = 1e10;
     float iterCount = 0.0;
 
     vec3 juliaC = vec3(-0.4, 0.25, -0.3) + 0.2 * sin(vec3(u_twist, u_power * 0.5, u_twist * 1.3));
-    vec3 c = mix(p, juliaC, u_julia);
+    vec3 c = mix(w, juliaC, u_julia);
 
     for(int i = 0; i < 1200; i++) {
       if(float(i) >= ${ITER_BOOST}) break;
       if(m > 4.0) break;
-
-      if(u_fold > 0.001) {
-        vec3 folded = clamp(w, -0.85, 0.85) * 2.0 - w;
-        w = mix(w, folded, u_fold);
-        dz *= (1.0 + u_fold * 0.5);
-      }
 
       float r = length(w);
       if(r < 0.0001) break;
@@ -491,8 +546,7 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
 
       w = c + pow(r, u_power) * vec3(sin(b) * sin(a), cos(b), sin(b) * cos(a));
       
-      w.xz *= rot(u_twist);
-      w.xy *= rot(u_twist * 0.4);
+      // マクロ変形へ移行したためループ内回転はなし
 
       m = dot(w, w);
       // 下限(u_minIter)以上の深い反復層でのみ骨格トラップを記録
@@ -518,24 +572,39 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
     return fract((p3.xxy + p3.yzz) * p3.zyx);
   }
 
-  // ランダム方向から入射し、フラクタル構造体の密度に応じて減衰する宇宙線ミュオン飛跡
-  vec3 renderMuonTracks(vec3 ro, vec3 rd, float stoppingPower) {
+  // 上半球(2π sr)から入射し、物質通過による一定レート減衰＋カットオフ消滅を行う宇宙線ミュオン飛跡
+  vec3 renderMuonTracks(vec3 ro, vec3 rd, float stoppingPower, float surfaceDepth, float bodyTrans) {
     if (u_muonTracks < 0.01 || u_muonCount < 0.5) return vec3(0.0);
     vec3 trackAccum = vec3(0.0);
+    const float E_CUT = 0.20;
+    const float TWO_PI = 6.2831853;
+    float minDim = min(u_resolution.x, u_resolution.y);
 
-    // 最大64本まで指定本数分のミュオン飛跡を計算（u_muonSeed で角度・位置を再抽選）
-    for (int k = 0; k < 64; k++) {
+    // 最大1000本まで指定本数分のミュオン飛跡を計算（u_muonSeed で再抽選）
+    for (int k = 0; k < 1000; k++) {
       if (float(k) >= u_muonCount) break;
       float fk = float(k) + u_muonSeed * 113.57;
       vec3 h1 = hash31(fk * 19.31 + 1.7);
       vec3 h2 = hash31(fk * 43.17 + 5.3);
 
-      // ランダムな入射方向 md と、構造体中心付近を通過するオフセット座標
-      vec3 md = normalize(h1 * 2.0 - 1.0);
-      vec3 offset = (h2 * 2.0 - 1.0) * 0.95;
-      offset -= md * dot(offset, md);
-      // 飛跡の入射開始点（構造体の外側 半径2.0 の球面上）
-      vec3 m0 = offset - md * 2.0;
+      // 上半球(2π sr)の厳密な球面サンプリング（偏りなし）
+      float phi = TWO_PI * h1.x;
+      float u2 = clamp(h1.y, 0.0001, 1.0);
+      float cosTheta = (u_muonCos2 > 0.5) ? pow(u2, 0.3333333) : u2;
+      float sinTheta = sqrt(max(0.0, 1.0 - cosTheta * cosTheta));
+      // 上空(+Y)から下方(-Y)へ向かう進行方向ベクトル
+      vec3 md = vec3(sinTheta * cos(phi), -cosTheta, sinTheta * sin(phi));
+
+      // 進行方向に直交する断面円盤上に面積一様サンプリング（背景まで含めて影を描画）
+      vec3 refAxis = (abs(md.x) < 0.9) ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 0.0, 1.0);
+      vec3 uAxis = normalize(cross(md, refAxis));
+      vec3 vAxis = cross(md, uAxis);
+      float diskR = 1.45 * sqrt(h2.x);
+      float diskA = TWO_PI * h2.y;
+      vec3 offset = (uAxis * cos(diskA) + vAxis * sin(diskA)) * diskR;
+
+      // 飛跡の入射開始点（構造体の外側 距離2.4）
+      vec3 m0 = offset - md * 2.4;
 
       // 視線レイ(ro + t*rd) と ミュオン飛跡(m0 + s*md) の2直線間の最短距離を計算
       vec3 w0 = ro - m0;
@@ -548,52 +617,113 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
       float t_ray = (b * e_dot - d_dot) / denom; // カメラからの距離
       float s_muon = (e_dot - b * d_dot) / denom; // ミュオンの入射点からの進行距離
 
-      // 構造体周辺領域（0 < s_muon < 4.0）かつカメラ前方のみ処理
-      if (t_ray < 0.2 || s_muon < 0.0 || s_muon > 4.0) continue;
+      // 構造体周辺領域（0 < s_muon < 4.8）かつカメラ前方のみ処理
+      if (t_ray < 0.2 || s_muon < 0.0 || s_muon > 4.8) continue;
+
+      // アニメーション再生時の伸長・先端発光・残光計算
+      float animFade = 1.0;
+      float headGlow = 0.0;
+      if (u_muonAnimMode > 0.5) {
+        const float TRAVEL_DUR = 0.45;
+        float pointTravelTime = (s_muon / 4.8) * TRAVEL_DUR;
+        if (u_muonAnimMode < 1.5) {
+          // 累積モード：5秒かけて1本ずつ上空から飛来し、通過後の飛跡を蓄積
+          float tStart = (float(k) / max(u_muonCount, 1.0)) * (5.0 - TRAVEL_DUR);
+          float pointAge = (u_muonAnimTime - tStart) - pointTravelTime;
+          if (pointAge < 0.0) continue;
+          headGlow = exp(-pointAge * 26.0) * 1.8;
+        } else {
+          // リアルモード：ランダムなタイミングで飛来し、短い残光を残して消滅
+          const float CYCLE = 4.0;
+          const float FADE_DUR = 0.55;
+          float age = mod(u_muonAnimTime + h1.z * CYCLE, CYCLE);
+          float pointAge = age - pointTravelTime;
+          if (pointAge < 0.0 || pointAge > FADE_DUR) continue;
+          animFade = exp(-pointAge * 4.2) * (1.0 - smoothstep(FADE_DUR * 0.65, FADE_DUR, pointAge));
+          headGlow = exp(-pointAge * 26.0) * 1.8;
+        }
+      }
 
       vec3 p_ray = ro + rd * t_ray;
       vec3 p_muon = m0 + md * s_muon;
       float lineDist = length(p_ray - p_muon);
 
-      // 視線がミュオン飛跡の近く（半径0.035以内）を通るピクセルだけ、
-      // ミュオンが入射してから現在地点(s_muon)に至るまでの物質密度を積分して減衰率を求める
-      if (lineDist < 0.035) {
-        float muonTrans = 1.0; // ミュオンの残存エネルギー（透過率）
+      // 現在の解像度・ズーム・カメラ距離に応じた1ピクセル幅（破線防止の下限半径）
+      float pixelSize = (1.25 * t_ray) / (minDim * u_zoom);
+      float minRadius = pixelSize * 1.1;
+      float maxSearchDist = max(0.026, minRadius * 2.6);
+
+      // 視線が飛跡のごく近傍を通るピクセルだけエネルギー損失を積分（早期スキップ）
+      if (lineDist < maxSearchDist) {
+        // 初期エネルギー E0 を [E_CUT, u_muonEmax] の一様分布でサンプリング
+        float E0 = mix(E_CUT, max(u_muonEmax, E_CUT + 0.01), h2.z);
+
+        // 通過経路に沿った一定レート（阻止能×密度）の線形エネルギー損失を積分
+        float energyLoss = 0.0;
         const int M_STEPS = ${MUON_STEPS};
         float ds = s_muon / float(M_STEPS);
 
         for (int m = 0; m < M_STEPS; m++) {
           vec3 mp = m0 + md * ((float(m) + 0.5) * ds);
-          // 原点から遠い真空領域は計算スキップ
           if (dot(mp, mp) < 2.2) {
             vec3 mres = map(mp);
             float md_sdf = mres.x;
             float m_core = mres.y;
-            // 外皮＋内部骨格の密度に応じてミュオンが減衰（阻止能が高いほど急激に減衰）
-            float rho = (exp(-abs(md_sdf) * 16.0) * 0.55 + pow(m_core, 2.5) * exp(-abs(md_sdf) * 10.0) * 1.45) * stoppingPower;
-            muonTrans *= exp(-rho * ds * 3.8);
+            float m_iter = mres.z;
+            // 切り取り前の元マンデルバルブ内部(d < 0)をソリッド扱いし、反復回数と骨格密度で阻止能を算出
+            float solid = exp(-max(md_sdf, 0.0) * 24.0);
+            float rho = solid * (0.45 + 0.85 * m_iter + 0.55 * m_core) * stoppingPower;
+            energyLoss += rho * ds * 0.65;
           }
         }
 
-        // 減衰するにつれてレーザーの芯も細くなる表現
-        float coreProfile = exp(-lineDist * lineDist / (0.000018 * (0.3 + 0.7 * muonTrans))) * 1.3
-                          + exp(-lineDist * 140.0) * 0.35;
-        float endFade = smoothstep(0.0, 0.35, s_muon) * smoothstep(4.0, 3.3, s_muon);
+        // カットオフエネルギーでちょうど0となる有効残存エネルギー
+        float E_eff = max(0.0, (E0 - energyLoss) - E_CUT);
+        if (E_eff <= 0.0) continue;
 
-        // カメラから飛跡までの間に外皮がある場合は遮蔽する（透過スコープ内では透視できる）
-        vec3 camMid = ro + rd * min(t_ray * 0.65, 2.3);
-        float camOcc = smoothstep(-0.02, 0.08, map(camMid).x);
+        // 有効残存エネルギーに比例した物理半径と、1ピクセル幅で下限クランプした描画半径
+        float physRadius = clamp(E_eff * 0.0042, 0.0, 0.022);
+        float drawRadius = max(physRadius, minRadius);
+        if (lineDist > drawRadius * 2.6) continue;
 
-        // 入射時は白〜水色の高エネルギー発光、減衰すると内部パレット色へシフトして消えていく
-        vec3 trackCol = mix(u_innerMid, mix(u_innerEnd, vec3(0.85, 0.97, 1.0), 0.75), muonTrans);
-        trackAccum += trackCol * coreProfile * muonTrans * endFade * max(camOcc, 0.25);
+        // 1ピクセル未満の細さは太さを維持したまま輝度比率（面積保存）で滑らかにフェードアウト
+        float aaCoverage = clamp(physRadius / drawRadius, 0.0, 1.0);
+
+        float rNorm = lineDist / max(drawRadius, 0.0001);
+        float coreProfile = exp(-rNorm * rNorm * 2.2) + exp(-rNorm * 3.5) * 0.25;
+        float eRatio = clamp(E_eff / max(u_muonEmax - E_CUT, 0.05), 0.0, 1.0);
+        float endFade = smoothstep(0.0, 0.30, s_muon) * smoothstep(4.8, 4.1, s_muon);
+
+        // 3D遮蔽：切り取り後の本体の手前なら表示、奥なら本体の透過率で遮蔽
+        float behindBody = smoothstep(surfaceDepth - 0.15, surfaceDepth + 0.15, t_ray);
+        float camVis = mix(1.0, bodyTrans, behindBody);
+
+        // 厳密な3D判定：切り取り領域内(x>a && y>b && z>c)かつ元のマンデルバルブ内部にある区間のみ色を変更
+        bool inCutRegion = (u_cutawayMode > 0.5)
+                        && (p_muon.x > u_cutPos.x)
+                        && (p_muon.y > u_cutPos.y)
+                        && (p_muon.z > u_cutPos.z);
+        float inCutBody = 0.0;
+        if (inCutRegion && dot(p_muon, p_muon) < 2.2) {
+          inCutBody = 1.0 - smoothstep(0.0, 0.035, map(p_muon).x);
+        }
+
+        // 通常区間（手前・奥・真空中）は白〜水色、切り取り領域内の元マンデルバルブ内部のみ内部パレット色
+        vec3 normalCol = mix(vec3(0.45, 0.82, 1.0), vec3(0.95, 0.99, 1.0), sqrt(eRatio));
+        vec3 cutCol = mix(u_innerMid, u_innerEnd, sqrt(eRatio));
+        vec3 trackCol = mix(normalCol, cutCol, inCutBody);
+        vec3 headCol = mix(trackCol, vec3(1.0), 0.75) * headGlow;
+        trackAccum += (trackCol * animFade + headCol) * coreProfile * (0.35 + 0.65 * eRatio) * aaCoverage * endFade * camVis;
       }
     }
-    return trackAccum * u_muonTracks;
+
+    // 多本数時の白飛び防止（ソフトサチュレーションで影の濃淡を維持）
+    vec3 scaled = trackAccum * u_muonTracks * 0.75;
+    return (1.0 - exp(-scaled)) * 1.35;
   }
 
   void main() {
-    vec2 screenUV = (gl_FragCoord.xy * 2.0 - u_resolution.xy) / min(u_resolution.x, u_resolution.y);
+    vec2 screenUV = ((gl_FragCoord.xy + u_subpixel) * 2.0 - u_resolution.xy) / min(u_resolution.x, u_resolution.y);
     vec2 uv = screenUV / u_zoom - u_pan;
 
     vec3 ro = vec3(0.0, 0.0, 2.8);
@@ -605,18 +735,53 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
     ro.xz *= rot(u_rot.x);
     rd.xz *= rot(u_rot.x);
 
-    // --- 内部透過モード（任意の位置 u_scopePos を中心に外皮を剥がすマスク） ---
-    float distFromCenter = length(screenUV - u_scopePos);
-    // 1.0 = 透過エリアの中心（内部骨格のみ）, 0.0 = 外側（外皮あり）
-    float innerMask = (u_xrayMode > 0.5) ? (1.0 - smoothstep(u_scopeRadius * 0.55, u_scopeRadius, distFromCenter)) : 0.0;
+    vec3 base_ro = ro;
+    vec3 base_rd = rd;
+    vec3 focalPoint = base_ro + base_rd * u_focusDist;
+    
+    // 【修正】円形ボケを形成するため、サンプル数を少し増やし上限も拡張（プレビュー: 5, 限界突破: 24）
+    int samples = (u_aperture < 0.001) ? 1 : (${isLimitBreak ? '24' : '5'});
+    float stopThreshold = mix(0.12, 0.0001, u_penetration);
+    vec3 totalCol = vec3(0.0);
+
+    // 最大ループ回数も24に合わせて拡張
+    for(int s = 0; s < 24; s++) {
+      if (s >= samples) break;
+      ro = base_ro;
+      rd = base_rd;
+      if (samples > 1) {
+        // 【修正】単純なランダムノイズではなく「フィボナッチ螺旋」でレンズ上の絞り形状（円形）をシミュレート
+        float r = sqrt(float(s) + 0.5) / sqrt(float(samples));
+        float theta = float(s) * 2.39996323; // 黄金角 (137.5度)
+        
+        // サンプル数が少ない時の層状の境界（バンディング）を散らすため、極微量のピクセルノイズを加味
+        vec2 noise = hash31(screenUV.x * 91.1 + screenUV.y * 17.7 + float(s)).xy - 0.5;
+        
+        // 【修正】スライダーの効果（ボケ量）を 3.5倍 に強調し、明確なピントとボケの差を出す
+        vec2 jitter = (vec2(cos(theta), sin(theta)) * r + noise * 0.15) * (u_aperture * 3.5);
+        
+        // カメラのオービット回転に合わせてローカルな上方向ベクトルを回転
+        vec3 cam_up = vec3(0.0, 1.0, 0.0);
+        cam_up.yz *= rot(u_rot.y);
+        cam_up.xz *= rot(u_rot.x);
+        
+        vec3 right = normalize(cross(base_rd, cam_up));
+        vec3 up = cross(right, base_rd);
+        
+        ro += right * jitter.x + up * jitter.y;
+        rd = normalize(focalPoint - ro);
+      }
 
     // カメラ位置(ro = 2.8)に合わせ、構造体手前(t = 1.0)から開始
     float t = 1.0;
     float shellAccum = 0.0; // 外皮（ガワ）の蓄積
-    float coreAccum = 0.0;  // 内部骨格（コア）の蓄積
+    float coreAccum = 0.0;  // 断面（内部パレット）の蓄積
     float accumIter = 0.0;
+    float accumDepth = 0.0;
     float weightSum = 0.0;
     float transmittance = 1.0;
+    bool hitSurface = false;
+    float isCrossSection = 0.0;
 
     for(int i = 0; i < ${RAY_STEPS}; i++) {
       vec3 p = ro + rd * t;
@@ -625,102 +790,127 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
       float orbitCore = res.y;
       float iterVal = res.z;
 
+      // 3Dカッタウェイ断面（x > a && y > b && z > c の領域をCSG差集合で切り取り）
+      float inCut = min(p.x - u_cutPos.x, min(p.y - u_cutPos.y, p.z - u_cutPos.z));
+      float dEff = (u_cutawayMode > 0.5) ? max(d, inCut) : d;
+
       // 限界突破時はレイの最小歩幅を小さくし、奥のディテールまで拾いきる
-      float stepSize = max(abs(d) * 0.5, ${RAY_STEP_MIN});
+      float stepSize = max(abs(dEff) * 0.5, ${RAY_STEP_MIN});
 
-      // 阻止能係数：高いほど物質が濃く不透明になり、ミュオンを強く減衰させる
-      float stoppingPower = u_density / 22.0;
+      // 初めて本体表面に到達した瞬間に、切断面(inCut ≈ 0)か外皮かを判定
+      if (!hitSurface && dEff < 0.025) {
+        hitSurface = true;
+        if (u_cutawayMode > 0.5 && inCut > -0.035 && inCut > d - 0.025) {
+          isCrossSection = 1.0;
+        }
+      }
 
-      // 【重要】abs(d)ではなく max(d, 0.0) を使うことで、内部(d < 0)が空洞にならずソリッドに詰まる
-      // さらに表面の凹凸(orbitCore)を加味して外皮の立体的な陰影を作る
-      float solidInterior = exp(-max(d, 0.0) * 24.0);
-      float shellDensity = solidInterior * (0.45 + 0.75 * orbitCore) * stoppingPower;
+      // 限界透視深度（Penetration）による物理密度のダイナミックスケーリング
+      float penScale = exp((0.5 - u_penetration) * 6.0);
+      float stoppingPower = (u_density / 22.0) * penScale;
 
-      // 内部骨格の密度：深部（原点付近）の鋭い結晶コアだけを抽出
-      float radialDepth = clamp(1.35 - length(p) * 0.75, 0.0, 1.0);
-      float sharpSkeleton = pow(orbitCore, 2.6) * exp(-abs(d) * 10.0) * (0.4 + 1.3 * radialDepth) * stoppingPower;
+      // 切り取り後のソリッド密度
+      float solidInterior = exp(-max(dEff, 0.0) * 24.0);
+      float baseDensity = solidInterior * (0.45 + 0.75 * orbitCore) * stoppingPower;
 
-      // カメラ位置2.8基準：透過スコープの内側だけ、手前の外皮(t < 2.55)を剥がして内部を露出させる
-      float depthPeel = smoothstep(1.95, 2.65, t);
-      float effectiveShell = shellDensity * mix(1.0, depthPeel * 0.05, innerMask);
-
-      float wShell = effectiveShell * stepSize * 2.6 * transmittance;
-      float wCore  = sharpSkeleton  * stepSize * 4.2 * transmittance;
+      float wShell = baseDensity * (1.0 - isCrossSection) * stepSize * 2.6 * transmittance;
+      float wCore  = baseDensity * isCrossSection * (0.75 + 0.65 * iterVal) * stepSize * 3.0 * transmittance;
 
       shellAccum += wShell;
       coreAccum  += wCore;
 
-      float wTotal = mix(wShell, wCore, innerMask);
+      float wTotal = wShell + wCore;
       accumIter += wTotal * iterVal;
+      accumDepth += wTotal * t;
       weightSum += wTotal;
 
-      // スコープ外では手前の外皮でしっかり減衰させて内部を隠し、スコープ内では奥のコアまで到達させる
-      float absorbRate = mix(effectiveShell * 1.35, sharpSkeleton * 0.25, innerMask);
-      transmittance *= exp(-absorbRate * stepSize * 2.5);
+      transmittance *= exp(-baseDensity * 1.35 * stepSize * 2.5);
 
-      if(transmittance < 0.015 || t > ${RAY_MAX_DIST}) break;
+      if(transmittance < stopThreshold || t > ${RAY_MAX_DIST}) break;
       t += stepSize;
     }
 
     // 【白飛び防止】ソフトサチュレーション関数 1.0 - exp(-x) で高エネルギー領域も階調を潰さず0.0〜1.0に収める
+    // vShell, vCore は物理的な不透明度（構造体の実体）としてそのまま維持する
     float vShell = 1.0 - exp(-shellAccum * 1.25);
     float vCore  = 1.0 - exp(-coreAccum  * 0.95);
     float avgIter = (weightSum > 0.0001) ? (accumIter / weightSum) : 0.0;
 
+    // 【パレットマッピングのフルレンジ化】
+    // 物理的な不透明度（vShell, vCore）は削らず、色を決める位相だけを指定レンジで0.0〜1.0に引き伸ばす
+    float densSpan = max(u_densMax - u_densMin, 0.0001);
+    float colorShell = clamp((vShell - u_densMin) / densSpan, 0.0, 1.0);
+    float colorCore  = clamp((vCore  - u_densMin) / densSpan, 0.0, 1.0);
+
     // --- 1. 外部パレットによる外皮（Outer Shell）の色彩計算 ---
-    float outerPhase = vShell * 0.5 + avgIter * u_rainbow;
+    float outerPhase = colorShell * 0.5 + avgIter * u_rainbow;
     if (u_outerReversed > 0.5 && u_outerFullRainbow > 0.5) outerPhase = -outerPhase;
     vec3 outerPal = evalPalette(outerPhase, u_outerStart, u_outerMid, u_outerEnd, u_outerFullRainbow);
+    
+    // 物理的な不透明度(vShell)を使って輝度や陰影をつける（色はフルレンジに引き伸ばされた outerPal）
     vec3 outerCol = outerPal * (0.15 + 0.95 * vShell);
     outerCol += mix(u_outerEnd, vec3(1.0), 0.35) * pow(vShell, 3.0) * 0.35;
 
     // --- 2. 内部パレットによる内部骨格（Inner Core）の色彩計算 ---
-    float innerPhase = vCore * 0.5 + avgIter * u_rainbow;
+    float innerPhase = colorCore * 0.5 + avgIter * u_rainbow;
     if (u_innerReversed > 0.5 && u_innerFullRainbow > 0.5) innerPhase = -innerPhase;
     vec3 innerPal = evalPalette(innerPhase, u_innerStart, u_innerMid, u_innerEnd, u_innerFullRainbow);
     vec3 innerCol = innerPal * (0.15 + 0.95 * vCore);
     innerCol += mix(u_innerEnd, vec3(1.0), 0.45) * pow(vCore, 3.5) * 0.42;
 
-    // --- 3. 外部領域と内部透過スコープの合成（スコープ外に内部が透け出さないよう完全分離） ---
-    vec3 outerView = outerCol;
-    vec3 innerView = innerCol * 0.95 + outerCol * 0.10;
-    vec3 structCol = mix(outerView, innerView, innerMask);
+    // --- 3. 外皮（外部パレット）と断面（内部パレット）の合成 ---
+    float mixInner = coreAccum / max(shellAccum + coreAccum, 0.0001);
+    vec3 structCol = mix(outerCol, innerCol, mixInner);
 
-    float presence = mix(max(vShell, vCore * 0.5), max(vCore, vShell * 0.25), innerMask);
+    float presence = max(vShell, vCore);
     vec3 col = mix(vec3(0.01, 0.015, 0.025), structCol, smoothstep(0.0, 0.15, presence));
 
-    // ランダム方向から飛来し、構造体の密度に応じて減衰する宇宙線ミュオン飛跡を合成
-    vec3 tracks = renderMuonTracks(ro, rd, u_density / 22.0);
+    // 上半球から飛来し、物質通過によるエネルギー損失と3D遮蔽を伴う宇宙線ミュオン飛跡を加算合成
+    float surfaceDepth = (weightSum > 0.0001) ? (accumDepth / weightSum) : 100.0;
+    vec3 tracks = renderMuonTracks(ro, rd, u_density / 22.0, surfaceDepth, transmittance);
     col += tracks;
+    totalCol += col;
+    }
+
+    vec3 finalCol = totalCol / float(samples);
 
     // トーンマッピング仕上げ（全体の露出オーバー・白飛びを完全に防ぎつつ深みを出す）
-    col = col / (1.0 + col * 0.22);
+    finalCol = finalCol / (1.0 + finalCol * 0.22);
 
-    col = pow(max(col, 0.0), vec3(0.88));
-    gl_FragColor = vec4(col, 1.0);
+    finalCol = pow(max(finalCol, 0.0), vec3(0.88));
+    gl_FragColor = vec4(finalCol, 1.0);
   }
 `;
 }
 
 const uniforms = {
   u_resolution: { value: new THREE.Vector2() },
+  u_subpixel: { value: new THREE.Vector2(0, 0) },
   u_pan: { value: new THREE.Vector2(0, 0) },
   u_zoom: { value: 1.0 },
   u_power: { value: state.power },
   u_density: { value: state.density },
   u_rot: { value: new THREE.Vector2(state.rotX, state.rotY) },
-  u_xrayMode: { value: state.xrayMode },
-  u_scopeRadius: { value: state.scopeRadius },
-  u_scopePos: { value: new THREE.Vector2(state.scopeX, state.scopeY) },
+  u_cutawayMode: { value: state.cutawayMode },
+  u_cutPos: { value: new THREE.Vector3(state.cutX, state.cutY, state.cutZ) },
   u_fold: { value: state.fold },
   u_julia: { value: state.julia },
   u_twist: { value: state.twist },
+  u_penetration: { value: state.penetration },
+  u_aperture: { value: state.aperture },
+  u_focusDist: { value: state.focusDist },
   u_minIter: { value: state.minIter },
   u_maxIter: { value: state.maxIter },
+  u_densMin: { value: state.densMin },
+  u_densMax: { value: state.densMax },
   u_rainbow: { value: state.rainbow },
   u_muonTracks: { value: state.muonTracks },
   u_muonCount: { value: state.muonCount },
   u_muonSeed: { value: state.muonSeed },
+  u_muonCos2: { value: state.muonCos2 },
+  u_muonEmax: { value: state.muonEmax },
+  u_muonAnimMode: { value: state.muonAnimMode },
+  u_muonAnimTime: { value: state.muonAnimTime },
   u_outerStart: { value: state.outerStart },
   u_outerMid: { value: state.outerMid },
   u_outerEnd: { value: state.outerEnd },
@@ -760,16 +950,11 @@ window.addEventListener('keydown', (e) => {
     state.isLimitBreak = !state.isLimitBreak; // トグル切り替え
     keyBuffer = '';
     
-    // スライダー群の一番下の目標時間設定パネルの表示/非表示を切り替え
-    const tgtGroup = document.getElementById('group-targettime');
-    if (tgtGroup) tgtGroup.style.display = state.isLimitBreak ? 'flex' : 'none';
-    
     if (state.isLimitBreak) {
-      showWarningToast('🔥 LIMIT BREAK MODE: 8K & 目標時間レンダリング 準備完了 🔥');
+      showWarningToast('🔥 LIMIT BREAK MODE: 8K 高精細レンダリング 準備完了 🔥');
     } else {
       showWarningToast('LIMIT BREAK MODE: OFF (通常動作に戻りました)');
     }
-    // プレビュー側は重すぎてフリーズするため再コンパイルせず、保存時のみ発動するようにする
   }
 });
 let hiResTimer = null;
@@ -806,18 +991,26 @@ function syncUniforms() {
   uniforms.u_power.value = state.power;
   uniforms.u_density.value = state.density;
   uniforms.u_rot.value.set(state.rotX, state.rotY);
-  uniforms.u_xrayMode.value = state.xrayMode;
-  uniforms.u_scopeRadius.value = state.scopeRadius;
-  uniforms.u_scopePos.value.set(state.scopeX, state.scopeY);
+  uniforms.u_cutawayMode.value = state.cutawayMode;
+  uniforms.u_cutPos.value.set(state.cutX, state.cutY, state.cutZ);
   uniforms.u_fold.value = state.fold;
   uniforms.u_julia.value = state.julia;
   uniforms.u_twist.value = state.twist;
+  uniforms.u_penetration.value = state.penetration;
+  uniforms.u_aperture.value = state.aperture;
+  uniforms.u_focusDist.value = state.focusDist;
   uniforms.u_minIter.value = state.minIter;
   uniforms.u_maxIter.value = state.maxIter;
+  uniforms.u_densMin.value = state.densMin;
+  uniforms.u_densMax.value = state.densMax;
   uniforms.u_rainbow.value = state.rainbow;
   uniforms.u_muonTracks.value = state.muonTracks;
   uniforms.u_muonCount.value = state.muonCount;
   uniforms.u_muonSeed.value = state.muonSeed;
+  uniforms.u_muonCos2.value = state.muonCos2;
+  uniforms.u_muonEmax.value = state.muonEmax;
+  uniforms.u_muonAnimMode.value = state.muonAnimMode;
+  uniforms.u_muonAnimTime.value = state.muonAnimTime;
   uniforms.u_outerStart.value.copy(state.outerStart);
   uniforms.u_outerMid.value.copy(state.outerMid);
   uniforms.u_outerEnd.value.copy(state.outerEnd);
@@ -831,58 +1024,15 @@ function syncUniforms() {
 }
 
 function requestRender(lowResPreview = false) {
-  // 限界突破モード中は、スライダー操作やドラッグ中の動的プレビュー(lowResPreview)を完全にスキップする
-  if (state.isLimitBreak && lowResPreview) return;
-
+  if (state.isRendering) return;
+  if (state.muonAnimPlaying) {
+    syncUniforms();
+    return;
+  }
   if (renderTimer) cancelAnimationFrame(renderTimer);
   if (hiResTimer) clearTimeout(hiResTimer);
 
   renderTimer = requestAnimationFrame(() => {
-    if (state.autoScan) {
-      state.scanTime += 0.008 * state.scanSpeed; 
-      
-      // スコープ半径から走査線の数を動的に計算 (半径が大きい時は線を少なく、最小2本)
-      // 直径(半径×2)に対して少し重なる程度(×1.5)のシフト量で進む
-      const numLines = Math.max(2.0, Math.floor(1.7 / (state.scopeRadius * 1.5)));
-      
-      // トライアングル波生成関数: 不連続なジャンプをなくし、端で滑らかに折り返す (1 -> -1 -> 1)
-      const tri = (t) => Math.abs((t % 2.0) - 1.0) * 2.0 - 1.0;
-      
-      // 1フェーズ（一番下まで行って、また上に戻ってくる「往復」分）
-      const phaseDuration = numLines * 2.0;
-      const p = state.scanTime;
-      
-      // fastは左右(または上下)の速いスウィープ、slowは徐々に下(または横)へズレる滑らかな連続移動
-      const fast = tri(p);
-      const slow = tri(p / numLines);
-      
-      // phaseDurationごとに「横走査(左右)」と「縦走査(上下)」を切り替える
-      const isVerticalPhase = Math.floor(p / phaseDuration) % 2 === 1;
-      
-      let scanX, scanY;
-      if (!isVerticalPhase) {
-        // 横フェーズ: Xが速く動き、Yが滑らかに下へズレる(斜めにジグザグ走査)
-        scanX = fast;
-        scanY = slow;
-      } else {
-        // 縦フェーズ: Yが速く動き、Xが滑らかに横へズレる
-        scanX = slow;
-        scanY = fast;
-      }
-
-      state.scopeX = scanX * 0.85; // キャンバス端で見えなくなるのを防ぐ
-      state.scopeY = scanY * 0.85;
-      
-      const sx = document.getElementById('slider-scopex');
-      const sy = document.getElementById('slider-scopey');
-      const vx = document.getElementById('val-scopex');
-      const vy = document.getElementById('val-scopey');
-      if (sx) sx.value = state.scopeX;
-      if (sy) sy.value = state.scopeY;
-      if (vx) vx.textContent = state.scopeX.toFixed(2);
-      if (vy) vy.textContent = state.scopeY.toFixed(2);
-    }
-
     const scale = lowResPreview ? 0.5 : 1.0;
     setCanvasResolution(scale);
     syncUniforms();
@@ -932,9 +1082,6 @@ function requestRender(lowResPreview = false) {
       hiResTimer = setTimeout(() => {
         requestRender(false);
       }, 180);
-    } else if (state.autoScan) {
-      // フル解像度でも自動スキャン中は連続描画を続ける
-      requestRender(false);
     }
   });
 }
@@ -1089,58 +1236,168 @@ function bindSlider(id, valId, key) {
     syncUniforms();
     requestRender(true);
   });
-  
-  // 限界突破モード時は input 中に描画されないため、マウスを離した change 時に描画させる
-  slider.addEventListener('change', () => {
-    if (state.isLimitBreak) {
-      syncUniforms();
-      requestRender(false);
-    }
-  });
 }
 
 bindSlider('slider-power', 'val-power', 'power');
 bindSlider('slider-density', 'val-density', 'density');
-bindSlider('slider-scope', 'val-scope', 'scopeRadius');
-bindSlider('slider-scopex', 'val-scopex', 'scopeX');
-bindSlider('slider-scopey', 'val-scopey', 'scopeY');
+bindSlider('slider-cutx', 'val-cutx', 'cutX');
+bindSlider('slider-cuty', 'val-cuty', 'cutY');
+bindSlider('slider-cutz', 'val-cutz', 'cutZ');
 bindSlider('slider-fold', 'val-fold', 'fold');
 bindSlider('slider-julia', 'val-julia', 'julia');
 bindSlider('slider-twist', 'val-twist', 'twist');
+bindSlider('slider-penetration', 'val-penetration', 'penetration');
+bindSlider('slider-aperture', 'val-aperture', 'aperture');
+bindSlider('slider-focus', 'val-focus', 'focusDist');
 bindSlider('slider-miniter', 'val-miniter', 'minIter');
 bindSlider('slider-iter', 'val-iter', 'maxIter');
+bindSlider('slider-densmin', 'val-densmin', 'densMin');
+bindSlider('slider-densmax', 'val-densmax', 'densMax');
 bindSlider('slider-rainbow', 'val-rainbow', 'rainbow');
 bindSlider('slider-tracks', 'val-tracks', 'muonTracks');
-bindSlider('slider-trackcount', 'val-trackcount', 'muonCount');
-bindSlider('slider-scanspeed', 'val-scanspeed', 'scanSpeed');
-bindSlider('slider-targettime', 'val-targettime', 'targetTime');
+bindSlider('slider-muon-emax', 'val-muon-emax', 'muonEmax');
+
+// 対数軸スライダー変換（0 -> 0本, 1..100 -> 1..1000本）
+function sliderToMuonCount(v) {
+  if (v <= 0) return 0;
+  return Math.round(Math.pow(10, 3.0 * (v - 1) / 99.0));
+}
+function muonCountToSlider(count) {
+  if (count <= 0) return 0;
+  const clamped = Math.min(1000, Math.max(1, count));
+  return Math.round(1 + 99.0 * (Math.log10(clamped) / 3.0));
+}
+
+const trackCountSlider = document.getElementById('slider-trackcount');
+const trackCountVal = document.getElementById('val-trackcount');
+if (trackCountSlider) {
+  trackCountSlider.addEventListener('input', () => {
+    const count = sliderToMuonCount(parseInt(trackCountSlider.value, 10));
+    state.muonCount = count;
+    if (trackCountVal) trackCountVal.textContent = count;
+    syncUniforms();
+    requestRender(true);
+  });
+}
+
+document.getElementById('check-muon-cos2').addEventListener('change', (e) => {
+  state.muonCos2 = e.target.checked ? 1.0 : 0.0;
+  syncUniforms();
+  requestRender(false);
+});
 
 document.getElementById('btn-reroll-tracks').addEventListener('click', () => {
   state.muonSeed = +(Math.random() * 1000.0).toFixed(3);
   state.muonTracks = parseFloat(document.getElementById('slider-tracks').value);
   
-  let count = parseInt(document.getElementById('slider-trackcount').value, 10);
-  if (count <= 0) {
-    count = 18;
-    const countSlider = document.getElementById('slider-trackcount');
-    const countVal = document.getElementById('val-trackcount');
-    if (countSlider) countSlider.value = count;
-    if (countVal) countVal.textContent = count;
+  if (state.muonCount <= 0) {
+    state.muonCount = 30;
+    if (trackCountSlider) trackCountSlider.value = muonCountToSlider(state.muonCount);
+    if (trackCountVal) trackCountVal.textContent = state.muonCount;
   }
-  state.muonCount = count;
 
   syncUniforms();
   requestRender(false);
 });
 
-document.getElementById('check-xray').addEventListener('change', (e) => {
-  state.xrayMode = e.target.checked ? 1.0 : 0.0;
-  requestRender();
-});
+// --- ミュオン飛跡アニメーション（30fps基準の動的解像度維持） ---
+const btnMuonPlay = document.getElementById('btn-muon-play');
+const selectMuonAnim = document.getElementById('select-muon-anim');
+let muonAnimRaf = null;
+let muonAnimLastTs = 0;
+let muonAnimScale = 1.0;
+let muonAnimSlowFrames = 0;
 
-document.getElementById('check-autoscan').addEventListener('change', (e) => {
-  state.autoScan = e.target.checked;
-  if (state.autoScan) requestRender(false); // スキャン開始
+function stopMuonAnimation(restoreFullRes = true) {
+  if (muonAnimRaf) {
+    cancelAnimationFrame(muonAnimRaf);
+    muonAnimRaf = null;
+  }
+  state.muonAnimPlaying = false;
+  state.muonAnimMode = 0.0;
+  state.muonAnimTime = 0.0;
+  muonAnimScale = 1.0;
+  muonAnimSlowFrames = 0;
+  if (btnMuonPlay) btnMuonPlay.textContent = '▶ 再生';
+  syncUniforms();
+  if (restoreFullRes && !state.isRendering) {
+    requestRender(false);
+  }
+}
+
+function stepMuonAnimation(ts) {
+  if (!state.muonAnimPlaying || state.isRendering) return;
+
+  const dtMs = muonAnimLastTs > 0 ? (ts - muonAnimLastTs) : 16.67;
+  muonAnimLastTs = ts;
+
+  // 30fps（33.3ms）未満が3フレーム連続した場合のみ解像度スケールを段階的に下げる
+  if (dtMs > 33.3) {
+    muonAnimSlowFrames++;
+    if (muonAnimSlowFrames >= 3) {
+      muonAnimSlowFrames = 0;
+      if (muonAnimScale > 0.76) {
+        muonAnimScale = 0.75;
+        setCanvasResolution(muonAnimScale);
+      } else if (muonAnimScale > 0.51) {
+        muonAnimScale = 0.5;
+        setCanvasResolution(muonAnimScale);
+      }
+    }
+  } else {
+    muonAnimSlowFrames = 0;
+  }
+
+  state.muonAnimTime += Math.min(dtMs, 100) * 0.001;
+
+  // 累積モードは5秒で完了・自動停止してフル解像度の静止画へ戻す
+  if (state.muonAnimMode < 1.5 && state.muonAnimTime >= 5.05) {
+    stopMuonAnimation(true);
+    return;
+  }
+
+  syncUniforms();
+  renderer.render(scene, camera);
+  muonAnimRaf = requestAnimationFrame(stepMuonAnimation);
+}
+
+if (btnMuonPlay) {
+  btnMuonPlay.addEventListener('click', () => {
+    if (state.isRendering) return;
+    if (state.muonAnimPlaying) {
+      stopMuonAnimation(true);
+      return;
+    }
+    // 本数が0のときは何もしない
+    if (state.muonCount < 1) return;
+
+    state.muonAnimPlaying = true;
+    state.muonAnimMode = (selectMuonAnim && selectMuonAnim.value === 'real') ? 2.0 : 1.0;
+    state.muonAnimTime = 0.0;
+    muonAnimScale = 1.0;
+    muonAnimSlowFrames = 0;
+    muonAnimLastTs = 0;
+    btnMuonPlay.textContent = '■ 停止';
+
+    setCanvasResolution(1.0);
+    syncUniforms();
+    muonAnimRaf = requestAnimationFrame(stepMuonAnimation);
+  });
+}
+
+if (selectMuonAnim) {
+  selectMuonAnim.addEventListener('change', () => {
+    if (state.muonAnimPlaying) {
+      state.muonAnimMode = selectMuonAnim.value === 'real' ? 2.0 : 1.0;
+      state.muonAnimTime = 0.0;
+      syncUniforms();
+    }
+  });
+}
+
+document.getElementById('check-cutaway').addEventListener('change', (e) => {
+  state.cutawayMode = e.target.checked ? 1.0 : 0.0;
+  requestRender(false);
 });
 
 // パネル開閉（閉じると正方形キャンバスが自動で大きく広がります）
@@ -1227,35 +1484,9 @@ window.addEventListener('touchend', (e) => {
   }
 });
 
-function setScopeFromClientPos(clientX, clientY, lowRes = false) {
-  const rect = canvas.getBoundingClientRect();
-  const x = ((clientX - rect.left) / rect.width) * 2.0 - 1.0;
-  const y = -(((clientY - rect.top) / rect.height) * 2.0 - 1.0);
-  state.scopeX = Math.max(-1.0, Math.min(1.0, x));
-  state.scopeY = Math.max(-1.0, Math.min(1.0, y));
-  const sx = document.getElementById('slider-scopex');
-  const sy = document.getElementById('slider-scopey');
-  const vx = document.getElementById('val-scopex');
-  const vy = document.getElementById('val-scopey');
-  if (sx) sx.value = state.scopeX;
-  if (sy) sy.value = state.scopeY;
-  if (vx) vx.textContent = state.scopeX.toFixed(2);
-  if (vy) vy.textContent = state.scopeY.toFixed(2);
-  requestRender(lowRes);
-}
-
-canvas.addEventListener('dblclick', (e) => {
-  setScopeFromClientPos(e.clientX, e.clientY, false);
-});
-
 canvas.addEventListener('mousedown', (e) => {
   isDragging = true;
-  if (e.altKey) {
-    dragMode = 'scope';
-    setScopeFromClientPos(e.clientX, e.clientY, true);
-  } else {
-    dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
-  }
+  dragMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
   lastX = e.clientX;
   lastY = e.clientY;
 });
@@ -1267,12 +1498,9 @@ window.addEventListener('mousemove', (e) => {
   lastX = e.clientX;
   lastY = e.clientY;
 
-  if (dragMode === 'scope') {
-    setScopeFromClientPos(e.clientX, e.clientY, true);
-    return;
-  } else if (dragMode === 'orbit') {
+  if (dragMode === 'orbit') {
     state.rotX -= dx * 0.006;
-    state.rotY -= dy * 0.006; // 上下制限を撤廃し、どこまでも回転可能に
+    state.rotY -= dy * 0.006; // 上下制限を完全に撤廃
   } else {
     const rect = canvas.getBoundingClientRect();
     state.pan.x += (dx * 2.0 / rect.width) / state.zoom;
@@ -1305,137 +1533,319 @@ toast.addEventListener('click', () => {
 
 document.getElementById('btn-save').addEventListener('click', async () => {
   if (state.isRendering) return;
+  if (renderTimer) cancelAnimationFrame(renderTimer);
+  if (hiResTimer) clearTimeout(hiResTimer);
   state.isRendering = true;
   state.cancelRender = false;
 
   const isHQ = state.isLimitBreak;
-  const outSize = isHQ ? 4320 : 2160; // リミッター解除時は8K、通常は4K
+  const outSize = isHQ ? 4320 : 2160; 
   
   toast.textContent = isHQ ? 'RENDERING 8K LIMIT BREAK: 0% (クリックで中断)' : 'RENDERING 4K: 0% (クリックで中断)';
   toast.classList.add('visible');
-  
-  // UIを確実に更新するためのウェイト
   await new Promise(r => setTimeout(r, 50));
 
   let originalMaterial = mesh.material;
-  const tiles = isHQ ? 8 : 4; // 8Kは64分割、4Kは16分割
-  const tileW = Math.ceil(outSize / tiles);
-  const tileH = Math.ceil(outSize / tiles);
-  const totalTiles = tiles * tiles;
+  let tiles = 4;
   const gl = renderer.getContext();
   const pixel = new Uint8Array(4);
+  let contextLostDetected = false;
 
-  if (isHQ) {
-    // 【1. テスト計算によるパラメータ自動最適化】
-    toast.textContent = 'TESTING & OPTIMIZING...';
-    await new Promise(r => setTimeout(r, 50));
-
-    // 基準となるパラメータで一度テスト用のマテリアルを作成
-    let baseRaySteps = 400;
-    let baseRayStepMin = 0.003;
-    mesh.material = new THREE.ShaderMaterial({
-      vertexShader,
-      fragmentShader: getFragmentShader(true, baseRaySteps, baseRayStepMin),
-      uniforms
-    });
-
-    renderer.setPixelRatio(1.0);
-    renderer.setSize(outSize, outSize, false);
-    uniforms.u_resolution.value.set(outSize, outSize);
-    renderer.autoClear = false;
-    renderer.clear();
-    renderer.setViewport(0, 0, outSize, outSize);
-    renderer.setScissorTest(true); 
-
-    // 画面中央付近のタイル1枚分だけをレンダリングして時間を計測
-    const testX = Math.floor(tiles / 2);
-    const testY = Math.floor(tiles / 2);
-    renderer.setScissor(testX * tileW, (tiles - 1 - testY) * tileH, tileW, tileH);
-    
-    const t0 = performance.now();
-    renderer.render(scene, camera);
-    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); // 同期
-    const t1 = performance.now();
-
-    const testTimeMs = t1 - t0;
-    const estTotalTimeMs = testTimeMs * totalTiles;
-    const targetTimeMs = state.targetTime * 60 * 1000;
-    
-    // 目標時間(Target)と推定時間(estTotalTime)の比率。余裕がある(ratio>1)なら更に重くして画質を上げる
-    const ratio = targetTimeMs / Math.max(estTotalTimeMs, 10.0);
-    
-    // レイの計算量はステップ数に比例、ステップ長に反比例すると仮定し、平方根でバランス良く分散適用
-    let optRaySteps = baseRaySteps * Math.sqrt(ratio);
-    let optRayStepMin = baseRayStepMin / Math.sqrt(ratio);
-
-    // 現実的なハードリミット（フリーズ回避）
-    optRaySteps = Math.min(3000, Math.max(150, optRaySteps));
-    optRayStepMin = Math.max(0.00005, Math.min(0.015, optRayStepMin));
-
-    // 自動計算された「指定時間を使い切る極限のパラメータ」で再コンパイル
-    mesh.material = new THREE.ShaderMaterial({
-      vertexShader,
-      fragmentShader: getFragmentShader(true, optRaySteps, optRayStepMin),
-      uniforms
-    });
-
-    toast.textContent = `RENDERING 8K (Target: ${state.targetTime}m) 0%`;
-  }
+  const onContextLost = (ev) => {
+    ev.preventDefault();
+    contextLostDetected = true;
+  };
+  canvas.addEventListener('webglcontextlost', onContextLost, { once: true });
 
   renderer.setPixelRatio(1.0);
   renderer.setSize(outSize, outSize, false);
   uniforms.u_resolution.value.set(outSize, outSize);
+
+  let optRaySteps = 400;
+  let optRayStepMin = 0.003;
+  let tileDelayMs = 10;
+  let hqMat = null;
+
+  if (isHQ) {
+    toast.textContent = 'OPTIMIZING TILE SIZE...';
+    await new Promise(r => setTimeout(r, 50));
+
+    // 4320px・8bitで意味のある安全上限に固定（過剰計算によるロストを防止）
+    optRaySteps = 400;
+    optRayStepMin = 0.002;
+    const optFractalIter = Math.min(Math.max(Math.floor(state.maxIter), 200), 300);
+
+    hqMat = new THREE.ShaderMaterial({
+      vertexShader,
+      fragmentShader: getFragmentShader(true, optRaySteps, optRayStepMin, optFractalIter),
+      uniforms
+    });
+    mesh.material = hqMat;
+
+    // 本番シェーダーそのものを画面中央 32x32 で実測し、1タイル約150ms以内に収まる分割数を逆算
+    const hqBenchSize = 32;
+    const hqBenchOffset = Math.floor((outSize - hqBenchSize) / 2);
+    renderer.setViewport(0, 0, outSize, outSize);
+    renderer.setScissorTest(true);
+    renderer.setScissor(hqBenchOffset, hqBenchOffset, hqBenchSize, hqBenchSize);
+
+    renderer.render(scene, camera);
+    gl.readPixels(hqBenchOffset, hqBenchOffset, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+
+    const tHq = performance.now();
+    renderer.render(scene, camera);
+    gl.readPixels(hqBenchOffset, hqBenchOffset, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    const hqBenchMs = Math.max(performance.now() - tHq, 1.0);
+
+    if (gl.isContextLost() || contextLostDetected) {
+      renderer.setScissorTest(false);
+      mesh.material = originalMaterial;
+      hqMat.dispose();
+      canvas.removeEventListener('webglcontextlost', onContextLost);
+      state.isRendering = false;
+      toast.textContent = 'CONTEXT LOST DURING HQ BENCHMARK';
+      setTimeout(() => {
+        toast.classList.remove('visible');
+        updateSize();
+      }, 2000);
+      return;
+    }
+
+    const safeTilePixels = (hqBenchSize * hqBenchSize) * (150.0 / hqBenchMs);
+    const safeTileSide = Math.max(32, Math.sqrt(safeTilePixels));
+    tiles = Math.max(4, Math.min(128, Math.ceil(outSize / safeTileSide)));
+    tileDelayMs = 4;
+  }
+
+  const totalTiles = tiles * tiles;
   
   renderer.autoClear = false;
   renderer.clear();
   
-  // 【重要】ビューポート（座標の基準）は常に全体サイズに設定し、シザー（ハサミ）で物理的に書き込むピクセルだけを制限する
+  const exportCanvas = document.createElement('canvas');
+  exportCanvas.width = outSize;
+  exportCanvas.height = outSize;
+  const ctx = exportCanvas.getContext('2d');
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, outSize, outSize);
+
   renderer.setViewport(0, 0, outSize, outSize);
   renderer.setScissorTest(true); 
 
+  const subOffsets = isHQ
+    ? [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]]
+    : [[0.0, 0.0]];
+  const totalSteps = totalTiles * subOffsets.length;
   let completed = 0;
 
-  for (let y = 0; y < tiles; y++) {
-    for (let x = 0; x < tiles; x++) {
-      if (state.cancelRender) break; // 中断フラグを監視
+  for (let p = 0; p < subOffsets.length; p++) {
+    uniforms.u_subpixel.value.set(subOffsets[p][0], subOffsets[p][1]);
+    ctx.globalAlpha = 1.0 / (p + 1);
 
-      // タイル部分だけを切り抜いてレンダリング (左下原点に注意)
-      renderer.setScissor(x * tileW, (tiles - 1 - y) * tileH, tileW, tileH);
-      renderer.render(scene, camera);
-      
-      // ★超重要：GPUの描画完了を強制的に同期させて待つ（これがないとGPUキューが詰まってフリーズ/デッドロックする）
-      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-      
-      completed++;
-      const percent = Math.floor((completed / totalTiles) * 100);
-      toast.textContent = isHQ ? `RENDERING 8K: ${percent}% (クリックで中断)` : `RENDERING 4K: ${percent}% (クリックで中断)`;
-      
-      // プログレス表示の更新とクリック(中断)の検知を行うためのウェイト
-      await new Promise(r => setTimeout(r, 15));
+    for (let y = 0; y < tiles; y++) {
+      for (let x = 0; x < tiles; x++) {
+        if (state.cancelRender || gl.isContextLost() || contextLostDetected) break;
+
+        const startX = Math.floor((x * outSize) / tiles);
+        const startY = Math.floor((y * outSize) / tiles);
+        const endX = Math.floor(((x + 1) * outSize) / tiles);
+        const endY = Math.floor(((y + 1) * outSize) / tiles);
+        const curW = endX - startX;
+        const curH = endY - startY;
+
+        // WebGLのシザー領域は左下原点 (yを反転)
+        renderer.setScissor(startX, outSize - endY, curW, curH);
+        renderer.render(scene, camera);
+        
+        gl.readPixels(startX, outSize - endY, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+
+        if (gl.isContextLost() || contextLostDetected) break;
+        
+        ctx.drawImage(
+          renderer.domElement,
+          startX, startY, curW, curH,
+          startX, startY, curW, curH
+        );
+        
+        completed++;
+        const percent = Math.floor((completed / totalSteps) * 100);
+        toast.textContent = isHQ
+          ? `RENDERING 8K (SSAA ${p + 1}/${subOffsets.length}): ${percent}% クリックで中断`
+          : `RENDERING 4K: ${percent}% (クリックで中断)`;
+        
+        await new Promise(r => setTimeout(r, tileDelayMs));
+      }
+      if (state.cancelRender || gl.isContextLost() || contextLostDetected) break;
     }
-    if (state.cancelRender) break;
+    if (state.cancelRender || gl.isContextLost() || contextLostDetected) break;
   }
 
-  // 後処理：設定を元に戻す
+  uniforms.u_subpixel.value.set(0.0, 0.0);
+  ctx.globalAlpha = 1.0;
+  canvas.removeEventListener('webglcontextlost', onContextLost);
   renderer.setScissorTest(false);
   renderer.autoClear = true;
   mesh.material = originalMaterial;
+  if (hqMat) hqMat.dispose();
 
-  // キャンセルされていなければ画像をダウンロード
-  if (!state.cancelRender) {
+  const lostNow = gl.isContextLost() || contextLostDetected;
+
+  if (!state.cancelRender && !lostNow) {
     const link = document.createElement('a');
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
     link.download = isHQ ? `cosmic-rm_8K_HQ_${timestamp}.png` : `cosmic-rm_4K_${timestamp}.png`;
-    link.href = canvas.toDataURL('image/png');
+    link.href = exportCanvas.toDataURL('image/png');
     link.click();
   }
 
   state.isRendering = false;
-  toast.textContent = state.cancelRender ? 'CANCELLED' : 'COMPLETED';
+  if (lostNow) {
+    toast.textContent = 'WEBGL CONTEXT LOST (ABORTED)';
+  } else if (state.cancelRender) {
+    toast.textContent = 'CANCELLED';
+  } else {
+    toast.textContent = 'COMPLETED';
+  }
   setTimeout(() => { 
     toast.classList.remove('visible'); 
-    updateSize(); 
-  }, 1200);
+    if (state.cancelRender || lostNow) updateSize();
+  }, 1500);
+});
+
+// --- 設定の保存・読み込み（JSON） ---
+const sliderMap = [
+  ['slider-power', 'val-power', 'power', false],
+  ['slider-density', 'val-density', 'density', false],
+  ['slider-cutx', 'val-cutx', 'cutX', false],
+  ['slider-cuty', 'val-cuty', 'cutY', false],
+  ['slider-cutz', 'val-cutz', 'cutZ', false],
+  ['slider-fold', 'val-fold', 'fold', false],
+  ['slider-julia', 'val-julia', 'julia', false],
+  ['slider-twist', 'val-twist', 'twist', false],
+  ['slider-penetration', 'val-penetration', 'penetration', false],
+  ['slider-aperture', 'val-aperture', 'aperture', false],
+  ['slider-focus', 'val-focus', 'focusDist', false],
+  ['slider-miniter', 'val-miniter', 'minIter', true],
+  ['slider-iter', 'val-iter', 'maxIter', true],
+  ['slider-densmin', 'val-densmin', 'densMin', false],
+  ['slider-densmax', 'val-densmax', 'densMax', false],
+  ['slider-rainbow', 'val-rainbow', 'rainbow', false],
+  ['slider-tracks', 'val-tracks', 'muonTracks', false],
+  ['slider-muon-emax', 'val-muon-emax', 'muonEmax', false]
+];
+
+document.getElementById('btn-export-settings').addEventListener('click', () => {
+  const data = {
+    power: state.power,
+    density: state.density,
+    rotX: state.rotX,
+    rotY: state.rotY,
+    pan: [state.pan.x, state.pan.y],
+    zoom: state.zoom,
+    cutawayMode: state.cutawayMode,
+    cutX: state.cutX,
+    cutY: state.cutY,
+    cutZ: state.cutZ,
+    fold: state.fold,
+    julia: state.julia,
+    twist: state.twist,
+    penetration: state.penetration,
+    aperture: state.aperture,
+    focusDist: state.focusDist,
+    minIter: state.minIter,
+    maxIter: state.maxIter,
+    densMin: state.densMin,
+    densMax: state.densMax,
+    rainbow: state.rainbow,
+    muonTracks: state.muonTracks,
+    muonCount: state.muonCount,
+    muonSeed: state.muonSeed,
+    muonCos2: state.muonCos2,
+    muonEmax: state.muonEmax,
+    outerStart: state.outerStart.getHex(),
+    outerMid: state.outerMid.getHex(),
+    outerEnd: state.outerEnd.getHex(),
+    outerFullRainbow: state.outerFullRainbow,
+    outerReversed: state.outerReversed,
+    innerStart: state.innerStart.getHex(),
+    innerMid: state.innerMid.getHex(),
+    innerEnd: state.innerEnd.getHex(),
+    innerFullRainbow: state.innerFullRainbow,
+    innerReversed: state.innerReversed
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  link.download = `cosmic-rm_settings_${timestamp}.json`;
+  link.href = url;
+  link.click();
+  URL.revokeObjectURL(url);
+  showWarningToast('設定をJSONファイルに保存しました', 2000);
+});
+
+const importInput = document.getElementById('input-import-settings');
+document.getElementById('btn-import-settings').addEventListener('click', () => {
+  if (!state.isRendering) importInput.click();
+});
+
+importInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const d = JSON.parse(reader.result);
+      for (const [sliderId, valId, key, isInt] of sliderMap) {
+        if (typeof d[key] === 'number' && !Number.isNaN(d[key])) {
+          state[key] = d[key];
+          const sl = document.getElementById(sliderId);
+          const sp = document.getElementById(valId);
+          if (sl) sl.value = d[key];
+          if (sp) sp.textContent = isInt ? Math.round(d[key]) : d[key].toFixed(2);
+        }
+      }
+      if (typeof d.rotX === 'number') state.rotX = d.rotX;
+      if (typeof d.rotY === 'number') state.rotY = d.rotY;
+      if (Array.isArray(d.pan) && d.pan.length === 2) state.pan.set(d.pan[0], d.pan[1]);
+      if (typeof d.zoom === 'number') state.zoom = d.zoom;
+      if (typeof d.muonSeed === 'number') state.muonSeed = d.muonSeed;
+      if (typeof d.muonCount === 'number') {
+        state.muonCount = Math.min(1000, Math.max(0, Math.round(d.muonCount)));
+        if (trackCountSlider) trackCountSlider.value = muonCountToSlider(state.muonCount);
+        if (trackCountVal) trackCountVal.textContent = state.muonCount;
+      }
+      if (typeof d.muonCos2 === 'number') {
+        state.muonCos2 = d.muonCos2;
+        const cbCos2 = document.getElementById('check-muon-cos2');
+        if (cbCos2) cbCos2.checked = d.muonCos2 > 0.5;
+      }
+      if (typeof d.cutawayMode === 'number') {
+        state.cutawayMode = d.cutawayMode;
+        const cb = document.getElementById('check-cutaway');
+        if (cb) cb.checked = d.cutawayMode > 0.5;
+      }
+      if (typeof d.outerStart === 'number') state.outerStart.setHex(d.outerStart);
+      if (typeof d.outerMid === 'number') state.outerMid.setHex(d.outerMid);
+      if (typeof d.outerEnd === 'number') state.outerEnd.setHex(d.outerEnd);
+      if (typeof d.outerFullRainbow === 'number') state.outerFullRainbow = d.outerFullRainbow;
+      if (typeof d.outerReversed === 'number') state.outerReversed = d.outerReversed;
+      if (typeof d.innerStart === 'number') state.innerStart.setHex(d.innerStart);
+      if (typeof d.innerMid === 'number') state.innerMid.setHex(d.innerMid);
+      if (typeof d.innerEnd === 'number') state.innerEnd.setHex(d.innerEnd);
+      if (typeof d.innerFullRainbow === 'number') state.innerFullRainbow = d.innerFullRainbow;
+      if (typeof d.innerReversed === 'number') state.innerReversed = d.innerReversed;
+
+      updateColorPreview();
+      syncUniforms();
+      requestRender(false);
+      showWarningToast('設定を読み込みました', 2000);
+    } catch (err) {
+      showWarningToast('設定ファイルの読み込みに失敗しました', 2500);
+    }
+    importInput.value = '';
+  };
+  reader.readAsText(file);
 });
 
 // 初期描画
