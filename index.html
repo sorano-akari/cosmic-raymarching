@@ -332,6 +332,21 @@
           <option value="real">リアルモード（通過＋残光ループ）</option>
         </select>
       </div>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:2px;">
+        <label class="checkbox-row" style="margin-top:2px;">
+          <input type="checkbox" id="check-muon-slow" checked>
+          <span>内部減衰時スロー</span>
+        </label>
+        <label class="checkbox-row" style="margin-top:2px;">
+          <input type="checkbox" id="check-muon-emphasize" checked>
+          <span>内部減衰時強調</span>
+        </label>
+      </div>
+      <div class="control-label" style="margin-top:4px;">
+        <span>リアル再生レート (本/秒)</span>
+        <span class="val-display" id="val-muon-rate">10</span>
+      </div>
+      <input type="range" id="slider-muon-rate" min="1" max="100" step="1" value="10">
       <label class="checkbox-row" style="margin-top:4px;">
         <input type="checkbox" id="check-muon-cos2" checked>
         <span>cos²θ 分布（OFFで上半球 2π 等方分布）</span>
@@ -389,6 +404,9 @@ const state = {
   muonAnimPlaying: false,
   muonAnimMode: 0.0, // 0: 静止画, 1: 累積, 2: リアル
   muonAnimTime: 0.0,
+  muonSlow: 1.0,
+  muonEmphasize: 1.0,
+  muonRate: 10.0,
   pan: new THREE.Vector2(0.0, 0.0),
   zoom: 1.0,
   isLimitBreak: false,
@@ -471,6 +489,9 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
   uniform float u_muonEmax;
   uniform float u_muonAnimMode;
   uniform float u_muonAnimTime;
+  uniform float u_muonSlow;
+  uniform float u_muonEmphasize;
+  uniform float u_muonRate;
   uniform vec3 u_outerStart;
   uniform vec3 u_outerMid;
   uniform vec3 u_outerEnd;
@@ -620,28 +641,16 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
       // 構造体周辺領域（0 < s_muon < 4.8）かつカメラ前方のみ処理
       if (t_ray < 0.2 || s_muon < 0.0 || s_muon > 4.8) continue;
 
-      // アニメーション再生時の伸長・先端発光・残光計算
+      // 累積モードの伸長・先端発光計算（リアルモードは内部通過距離を使うため積分後に計算）
       float animFade = 1.0;
       float headGlow = 0.0;
-      if (u_muonAnimMode > 0.5) {
-        const float TRAVEL_DUR = 0.45;
+      const float TRAVEL_DUR = 0.45;
+      if (u_muonAnimMode > 0.5 && u_muonAnimMode < 1.5) {
         float pointTravelTime = (s_muon / 4.8) * TRAVEL_DUR;
-        if (u_muonAnimMode < 1.5) {
-          // 累積モード：5秒かけて1本ずつ上空から飛来し、通過後の飛跡を蓄積
-          float tStart = (float(k) / max(u_muonCount, 1.0)) * (5.0 - TRAVEL_DUR);
-          float pointAge = (u_muonAnimTime - tStart) - pointTravelTime;
-          if (pointAge < 0.0) continue;
-          headGlow = exp(-pointAge * 26.0) * 1.8;
-        } else {
-          // リアルモード：ランダムなタイミングで飛来し、短い残光を残して消滅
-          const float CYCLE = 4.0;
-          const float FADE_DUR = 0.55;
-          float age = mod(u_muonAnimTime + h1.z * CYCLE, CYCLE);
-          float pointAge = age - pointTravelTime;
-          if (pointAge < 0.0 || pointAge > FADE_DUR) continue;
-          animFade = exp(-pointAge * 4.2) * (1.0 - smoothstep(FADE_DUR * 0.65, FADE_DUR, pointAge));
-          headGlow = exp(-pointAge * 26.0) * 1.8;
-        }
+        float tStart = (float(k) / max(u_muonCount, 1.0)) * (5.0 - TRAVEL_DUR);
+        float pointAge = (u_muonAnimTime - tStart) - pointTravelTime;
+        if (pointAge < 0.0) continue;
+        headGlow = exp(-pointAge * 26.0) * 1.8;
       }
 
       vec3 p_ray = ro + rd * t_ray;
@@ -658,8 +667,9 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
         // 初期エネルギー E0 を [E_CUT, u_muonEmax] の一様分布でサンプリング
         float E0 = mix(E_CUT, max(u_muonEmax, E_CUT + 0.01), h2.z);
 
-        // 通過経路に沿った一定レート（阻止能×密度）の線形エネルギー損失を積分
+        // 通過経路に沿った一定レート（阻止能×密度）の線形エネルギー損失と内部通過距離を積分
         float energyLoss = 0.0;
+        float interiorLen = 0.0;
         const int M_STEPS = ${MUON_STEPS};
         float ds = s_muon / float(M_STEPS);
 
@@ -674,12 +684,27 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
             float solid = exp(-max(md_sdf, 0.0) * 24.0);
             float rho = solid * (0.45 + 0.85 * m_iter + 0.55 * m_core) * stoppingPower;
             energyLoss += rho * ds * 0.65;
+            interiorLen += solid * ds;
           }
         }
 
         // カットオフエネルギーでちょうど0となる有効残存エネルギー
         float E_eff = max(0.0, (E0 - energyLoss) - E_CUT);
         if (E_eff <= 0.0) continue;
+
+        // リアルモード：発生レートに基づく周期と、内部通過時のスロー処理
+        if (u_muonAnimMode > 1.5) {
+          const float FADE_DUR = 0.55;
+          float extraSlow = (u_muonSlow > 0.5) ? (interiorLen * (5.0 * TRAVEL_DUR / 4.8)) : 0.0;
+          float pointTravelTime = (s_muon / 4.8) * TRAVEL_DUR + extraSlow;
+          float minCycle = (u_muonSlow > 0.5) ? 2.6 : 1.1;
+          float cycle = max(u_muonCount / max(u_muonRate, 0.5), minCycle);
+          float age = mod(u_muonAnimTime + h1.z * cycle, cycle);
+          float pointAge = age - pointTravelTime;
+          if (pointAge < 0.0 || pointAge > FADE_DUR) continue;
+          animFade = exp(-pointAge * 4.2) * (1.0 - smoothstep(FADE_DUR * 0.65, FADE_DUR, pointAge));
+          headGlow = exp(-pointAge * 26.0) * 1.8;
+        }
 
         // 有効残存エネルギーに比例した物理半径と、1ピクセル幅で下限クランプした描画半径
         float physRadius = clamp(E_eff * 0.0042, 0.0, 0.022);
@@ -698,14 +723,22 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
         float behindBody = smoothstep(surfaceDepth - 0.15, surfaceDepth + 0.15, t_ray);
         float camVis = mix(1.0, bodyTrans, behindBody);
 
-        // 厳密な3D判定：切り取り領域内(x>a && y>b && z>c)かつ元のマンデルバルブ内部にある区間のみ色を変更
+        // 厳密な3D判定：切り取り領域内(x>a && y>b && z>c)および元マンデルバルブ内部判定
         bool inCutRegion = (u_cutawayMode > 0.5)
                         && (p_muon.x > u_cutPos.x)
                         && (p_muon.y > u_cutPos.y)
                         && (p_muon.z > u_cutPos.z);
-        float inCutBody = 0.0;
-        if (inCutRegion && dot(p_muon, p_muon) < 2.2) {
-          inCutBody = 1.0 - smoothstep(0.0, 0.035, map(p_muon).x);
+        bool needBodyCheck = inCutRegion || (u_muonAnimMode > 1.5 && u_muonEmphasize > 0.5);
+        float inBodyNow = 0.0;
+        if (needBodyCheck && dot(p_muon, p_muon) < 2.2) {
+          inBodyNow = 1.0 - smoothstep(0.0, 0.035, map(p_muon).x);
+        }
+        float inCutBody = inCutRegion ? inBodyNow : 0.0;
+
+        // リアルモードかつ内部減衰時強調ONのとき、フラクタル内部を通過中の飛跡と先端を強調
+        if (u_muonAnimMode > 1.5 && u_muonEmphasize > 0.5) {
+          animFade *= mix(1.0, 1.85, inBodyNow);
+          headGlow *= mix(1.0, 2.5, inBodyNow);
         }
 
         // 通常区間（手前・奥・真空中）は白〜水色、切り取り領域内の元マンデルバルブ内部のみ内部パレット色
@@ -911,6 +944,9 @@ const uniforms = {
   u_muonEmax: { value: state.muonEmax },
   u_muonAnimMode: { value: state.muonAnimMode },
   u_muonAnimTime: { value: state.muonAnimTime },
+  u_muonSlow: { value: state.muonSlow },
+  u_muonEmphasize: { value: state.muonEmphasize },
+  u_muonRate: { value: state.muonRate },
   u_outerStart: { value: state.outerStart },
   u_outerMid: { value: state.outerMid },
   u_outerEnd: { value: state.outerEnd },
@@ -1011,6 +1047,9 @@ function syncUniforms() {
   uniforms.u_muonEmax.value = state.muonEmax;
   uniforms.u_muonAnimMode.value = state.muonAnimMode;
   uniforms.u_muonAnimTime.value = state.muonAnimTime;
+  uniforms.u_muonSlow.value = state.muonSlow;
+  uniforms.u_muonEmphasize.value = state.muonEmphasize;
+  uniforms.u_muonRate.value = state.muonRate;
   uniforms.u_outerStart.value.copy(state.outerStart);
   uniforms.u_outerMid.value.copy(state.outerMid);
   uniforms.u_outerEnd.value.copy(state.outerEnd);
@@ -1230,7 +1269,7 @@ function bindSlider(id, valId, key) {
       if (minVal) minVal.textContent = state.minIter;
     }
     state[key] = v;
-    const isInt = (key === 'minIter' || key === 'maxIter' || key === 'muonCount');
+    const isInt = (key === 'minIter' || key === 'maxIter' || key === 'muonCount' || key === 'muonRate');
     if (valSpan) valSpan.textContent = isInt ? Math.round(v) : v.toFixed(2);
     if (key === 'rainbow') updateColorPreview();
     syncUniforms();
@@ -1256,6 +1295,7 @@ bindSlider('slider-densmax', 'val-densmax', 'densMax');
 bindSlider('slider-rainbow', 'val-rainbow', 'rainbow');
 bindSlider('slider-tracks', 'val-tracks', 'muonTracks');
 bindSlider('slider-muon-emax', 'val-muon-emax', 'muonEmax');
+bindSlider('slider-muon-rate', 'val-muon-rate', 'muonRate');
 
 // 対数軸スライダー変換（0 -> 0本, 1..100 -> 1..1000本）
 function sliderToMuonCount(v) {
@@ -1282,6 +1322,18 @@ if (trackCountSlider) {
 
 document.getElementById('check-muon-cos2').addEventListener('change', (e) => {
   state.muonCos2 = e.target.checked ? 1.0 : 0.0;
+  syncUniforms();
+  requestRender(false);
+});
+
+document.getElementById('check-muon-slow').addEventListener('change', (e) => {
+  state.muonSlow = e.target.checked ? 1.0 : 0.0;
+  syncUniforms();
+  requestRender(false);
+});
+
+document.getElementById('check-muon-emphasize').addEventListener('change', (e) => {
+  state.muonEmphasize = e.target.checked ? 1.0 : 0.0;
   syncUniforms();
   requestRender(false);
 });
