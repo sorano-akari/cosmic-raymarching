@@ -140,6 +140,32 @@
       }
       .control-grid { grid-template-columns: 1fr; }
     }
+
+    /* セクション見出し・折りたたみ・ヘッダー操作 */
+    .section-title {
+      grid-column: 1 / -1;
+      font-size: 11px; font-weight: bold; letter-spacing: 1px;
+      color: var(--accent); border-bottom: 1px solid rgba(0, 229, 255, 0.2);
+      padding-bottom: 3px; margin-top: 6px;
+    }
+    .section-title:first-child { margin-top: 0; }
+    details.section-details {
+      grid-column: 1 / -1;
+      background: rgba(0,0,0,0.2); padding: 6px 8px; border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    details.section-details summary {
+      font-size: 11px; font-weight: bold; color: #94a3b8; cursor: pointer;
+      list-style: none; display: flex; justify-content: space-between;
+    }
+    details.section-details[open] summary { margin-bottom: 8px; color: var(--accent); }
+    .header-actions { display: flex; gap: 6px; align-items: center; }
+    .header-btn {
+      font-size: 11px; color: var(--text); background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.2); border-radius: 4px;
+      padding: 2px 7px; cursor: pointer;
+    }
+    .header-btn:hover { background: rgba(0, 229, 255, 0.2); border-color: var(--accent); }
   </style>
 </head>
 <body>
@@ -147,24 +173,31 @@
 <div id="viewport">
   <canvas id="glcanvas"></canvas>
   <div id="guide-frame">16:9 OUTPUT AREA</div>
-  <div id="hint">
-    1本指ドラッグ / 左ドラッグ : 3D回転 (Orbit)<br>
-    2本指ドラッグ / 右(Shift)ドラッグ : 平行移動 (Pan)<br>
-    2本指ピンチ / ホイール : 拡大縮小 (Zoom)
+  <div id="hint" data-i18n-html="hint">
+    左ドラッグ / 1本指 : 3D回転<br>
+    右(Shift)ドラッグ / 2本指 : 平行移動<br>
+    ホイール / ピンチ : 拡大縮小
   </div>
   <div id="status-toast">CALCULATING MUOGRAPHY...</div>
 </div>
 
 <div id="ui-panel">
   <div class="panel-header" id="panel-toggle">
-    <span class="panel-title">COSMIC RAYMARCHING // CONTROLS</span>
-    <button class="toggle-btn" id="toggle-label">▼ 閉じる</button>
+    <span class="panel-title">COSMIC RAYMARCHING</span>
+    <div class="header-actions">
+      <button class="header-btn" id="btn-reset-view" data-i18n="resetView" title="視点リセット">↺ 視点</button>
+      <button class="header-btn" id="btn-lang">EN</button>
+      <button class="toggle-btn" id="toggle-label">▼ 閉じる</button>
+    </div>
   </div>
 
   <div class="control-grid">
+    <!-- 1. フラクタル形状 -->
+    <div class="section-title" data-i18n="secFractal">1. フラクタル形状</div>
+
     <div class="control-group">
       <div class="control-label">
-        <span>フラクタル次数 [ トゲ ]</span>
+        <span data-i18n="power">フラクタル次数 (n)</span>
         <span class="val-display" id="val-power">6.0</span>
       </div>
       <input type="range" id="slider-power" min="2.0" max="30.0" step="0.1" value="6.0">
@@ -172,81 +205,7 @@
 
     <div class="control-group">
       <div class="control-label">
-        <span>媒質密度 / 阻止能 [ 重さ ]</span>
-        <span class="val-display" id="val-density">22.0</span>
-      </div>
-      <input type="range" id="slider-density" min="5.0" max="50.0" step="0.5" value="22.0">
-    </div>
-
-    <div class="control-group">
-      <label class="checkbox-row">
-        <input type="checkbox" id="check-cutaway" checked>
-        <span>3D断面切り取り (x &gt; a, y &gt; b, z &gt; c)</span>
-      </label>
-      <div class="control-label" style="margin-top:4px;">
-        <span>断面位置 a (X)</span>
-        <span class="val-display" id="val-cutx">0.00</span>
-      </div>
-      <input type="range" id="slider-cutx" min="-1.6" max="1.6" step="0.02" value="0.00">
-      <div class="control-label" style="margin-top:4px;">
-        <span>断面位置 b (Y)</span>
-        <span class="val-display" id="val-cuty">0.00</span>
-      </div>
-      <input type="range" id="slider-cuty" min="-1.6" max="1.6" step="0.02" value="0.00">
-      <div class="control-label" style="margin-top:4px;">
-        <span>断面位置 c (Z)</span>
-        <span class="val-display" id="val-cutz">0.00</span>
-      </div>
-      <input type="range" id="slider-cutz" min="-1.6" max="1.6" step="0.02" value="0.00">
-    </div>
-
-    <div class="control-group">
-      <div class="control-label"><span>外部パレット (Outer Shell)</span></div>
-      <div class="palette-row">
-        <button class="btn" data-target="outer" data-preset="cherenkov">チェレンコフ</button>
-        <button class="btn" data-target="outer" data-preset="magma">マグマ</button>
-        <button class="btn" data-target="outer" data-preset="concrete">コンクリート</button>
-        <button class="btn" data-target="outer" data-preset="pyramid">ピラミッド</button>
-        <button class="btn" data-target="outer" data-preset="void">ボイド</button>
-        <button class="btn" data-target="outer" data-preset="aurora">オーロラ</button>
-        <button class="btn" data-target="outer" data-preset="neon">ネオン</button>
-        <button class="btn" data-target="outer" data-preset="xray">X線</button>
-        <button class="btn" data-target="outer" data-preset="rainbow">🌈</button>
-        <button class="btn" id="btn-random-outer" title="ランダム">🎲</button>
-        <button class="btn" id="btn-invert-outer" title="順序を反転">🌗</button>
-        <div id="color-preview-outer" style="height:18px; flex-grow:1; border-radius:3px; border:1px solid rgba(255,255,255,0.25); min-width:50px;"></div>
-      </div>
-    </div>
-
-    <div class="control-group">
-      <div class="control-label"><span>内部パレット (Inner Core)</span></div>
-      <div class="palette-row">
-        <button class="btn" data-target="inner" data-preset="cherenkov">チェレンコフ</button>
-        <button class="btn" data-target="inner" data-preset="magma">マグマ</button>
-        <button class="btn" data-target="inner" data-preset="concrete">コンクリート</button>
-        <button class="btn" data-target="inner" data-preset="pyramid">ピラミッド</button>
-        <button class="btn" data-target="inner" data-preset="void">ボイド</button>
-        <button class="btn" data-target="inner" data-preset="aurora">オーロラ</button>
-        <button class="btn" data-target="inner" data-preset="neon">ネオン</button>
-        <button class="btn" data-target="inner" data-preset="xray">X線</button>
-        <button class="btn" data-target="inner" data-preset="rainbow">🌈</button>
-        <button class="btn" id="btn-random-inner" title="ランダム">🎲</button>
-        <button class="btn" id="btn-invert-inner" title="順序を反転">🌗</button>
-        <div id="color-preview-inner" style="height:18px; flex-grow:1; border-radius:3px; border:1px solid rgba(255,255,255,0.25); min-width:50px;"></div>
-      </div>
-    </div>
-
-    <div class="control-group">
-      <div class="control-label">
-        <span>空間折り返し [ 万華鏡ミラー ]</span>
-        <span class="val-display" id="val-fold">0.00</span>
-      </div>
-      <input type="range" id="slider-fold" min="0.0" max="1.0" step="0.02" value="0.00">
-    </div>
-
-    <div class="control-group">
-      <div class="control-label">
-        <span>ジュリア集合化 [ 魔法陣 ]</span>
+        <span data-i18n="julia">ジュリア集合ブレンド</span>
         <span class="val-display" id="val-julia">0.00</span>
       </div>
       <input type="range" id="slider-julia" min="0.0" max="1.0" step="0.02" value="0.00">
@@ -254,7 +213,15 @@
 
     <div class="control-group">
       <div class="control-label">
-        <span>空間のねじれ [ 銀河の渦巻き ]</span>
+        <span data-i18n="fold">空間折り返し（対称化）</span>
+        <span class="val-display" id="val-fold">0.00</span>
+      </div>
+      <input type="range" id="slider-fold" min="0.0" max="1.0" step="0.02" value="0.00">
+    </div>
+
+    <div class="control-group">
+      <div class="control-label">
+        <span data-i18n="twist">空間のねじれ</span>
         <span class="val-display" id="val-twist">0.00</span>
       </div>
       <input type="range" id="slider-twist" min="0.0" max="1.0" step="0.02" value="0.00">
@@ -262,114 +229,200 @@
 
     <div class="control-group">
       <div class="control-label">
-        <span style="color:#00e5ff;">限界透視深度 [ 表面 〜 コア ]</span>
-        <span class="val-display" id="val-penetration">0.50</span>
+        <span data-i18n="iterRange">反復回数</span>
+        <span class="val-display"><span id="val-miniter">0</span> - <span id="val-iter">12</span></span>
       </div>
-      <input type="range" id="slider-penetration" min="0.0" max="1.0" step="0.02" value="0.50" title="1.0に近づくほど奥深くまで透視します">
+      <div style="display:flex; gap:8px; align-items:center;">
+        <span style="font-size:10px; color:#94a3b8;" data-i18n="min">下限</span>
+        <input type="range" id="slider-miniter" min="0" max="11" step="1" value="0" style="flex:1;">
+        <span style="font-size:10px; color:#94a3b8;" data-i18n="max">上限</span>
+        <input type="range" id="slider-iter" min="2" max="300" step="1" value="12" style="flex:1;">
+      </div>
     </div>
 
-    <div class="control-group" style="background: rgba(0,0,0,0.2); padding: 8px; border-radius: 4px;">
+    <!-- 2. 密度・透過・断面 -->
+    <div class="section-title" data-i18n="secDensity">2. 密度・透過・断面</div>
+
+    <div class="control-group">
       <div class="control-label">
-        <span style="color:#e0f2fe;">被写界深度 [ ボケ量 / Aperture ]</span>
-        <span class="val-display" id="val-aperture">0.00</span>
+        <span data-i18n="density">密度</span>
+        <span class="val-display" id="val-density">×1.00</span>
       </div>
-      <input type="range" id="slider-aperture" min="0.0" max="0.15" step="0.01" value="0.00">
-      <div class="control-label" style="margin-top:6px;">
-        <span style="color:#e0f2fe;">ピント距離 [ Focus Dist ]</span>
-        <span class="val-display" id="val-focus">2.60</span>
-      </div>
-      <input type="range" id="slider-focus" min="1.0" max="4.0" step="0.05" value="2.60">
+      <input type="range" id="slider-density" min="-2.0" max="2.0" step="0.02" value="0.0">
     </div>
 
     <div class="control-group">
       <div class="control-label">
-        <span>反復回数下限 [ 芯の抽出 ]</span>
-        <span class="val-display" id="val-miniter">0</span>
+        <span style="color:#00e5ff;" data-i18n="penetration">透明度</span>
+        <span class="val-display" id="val-penetration">0.00</span>
       </div>
-      <input type="range" id="slider-miniter" min="0" max="300" step="1" value="0">
+      <input type="range" id="slider-penetration" min="0.0" max="1.0" step="0.02" value="0.00">
     </div>
 
     <div class="control-group">
       <div class="control-label">
-        <span>反復回数上限 [ 描画の深み ]</span>
-        <span class="val-display" id="val-iter">12</span>
-      </div>
-      <input type="range" id="slider-iter" min="2" max="1200" step="1" value="12">
-    </div>
-
-    <div class="control-group">
-      <div class="control-label">
-        <span>密度マッピング範囲 [ 下限 / 上限 ]</span>
+        <span data-i18n="densRange">描画密度範囲</span>
         <span class="val-display"><span id="val-densmin">0.00</span> - <span id="val-densmax">1.00</span></span>
       </div>
-      <div style="display:flex; gap:8px;">
-        <input type="range" id="slider-densmin" min="0.0" max="1.0" step="0.02" value="0.00" title="密度下限">
-        <input type="range" id="slider-densmax" min="0.0" max="1.0" step="0.02" value="1.00" title="密度上限">
+      <div style="display:flex; gap:8px; align-items:center;">
+        <span style="font-size:10px; color:#94a3b8;" data-i18n="min">下限</span>
+        <input type="range" id="slider-densmin" min="0.0" max="1.0" step="0.02" value="0.00" style="flex:1;">
+        <span style="font-size:10px; color:#94a3b8;" data-i18n="max">上限</span>
+        <input type="range" id="slider-densmax" min="0.0" max="1.0" step="0.02" value="1.00" style="flex:1;">
+      </div>
+      <label class="checkbox-row" style="margin-top:4px;">
+        <input type="checkbox" id="check-logcolor">
+        <span data-i18n="logColor">対数カラースケール</span>
+      </label>
+    </div>
+
+    <div class="control-group">
+      <label class="checkbox-row">
+        <input type="checkbox" id="check-cutaway">
+        <span data-i18n="cutaway">3D断面切り取り (x &gt; a, y &gt; b, z &gt; c)</span>
+      </label>
+      <div class="control-label" style="margin-top:4px;">
+        <span data-i18n="cutX">断面位置 a (X)</span>
+        <span class="val-display" id="val-cutx">0.00</span>
+      </div>
+      <input type="range" id="slider-cutx" min="-1.6" max="1.6" step="0.02" value="0.00">
+      <div class="control-label" style="margin-top:4px;">
+        <span data-i18n="cutY">断面位置 b (Y)</span>
+        <span class="val-display" id="val-cuty">0.00</span>
+      </div>
+      <input type="range" id="slider-cuty" min="-1.6" max="1.6" step="0.02" value="0.00">
+      <div class="control-label" style="margin-top:4px;">
+        <span data-i18n="cutZ">断面位置 c (Z)</span>
+        <span class="val-display" id="val-cutz">0.00</span>
+      </div>
+      <input type="range" id="slider-cutz" min="-1.6" max="1.6" step="0.02" value="0.00">
+    </div>
+
+    <!-- 3. カラー -->
+    <div class="section-title" data-i18n="secColor">3. カラー</div>
+
+    <div class="control-group">
+      <div class="control-label"><span data-i18n="outerPal">外部パレット</span></div>
+      <div class="palette-row">
+        <button class="btn" data-target="outer" data-preset="cherenkov" data-i18n="pCherenkov">チェレンコフ</button>
+        <button class="btn" data-target="outer" data-preset="magma" data-i18n="pMagma">マグマ</button>
+        <button class="btn" data-target="outer" data-preset="concrete" data-i18n="pConcrete">コンクリート</button>
+        <button class="btn" data-target="outer" data-preset="pyramid" data-i18n="pPyramid">ピラミッド</button>
+        <button class="btn" data-target="outer" data-preset="void" data-i18n="pVoid">ボイド</button>
+        <button class="btn" data-target="outer" data-preset="aurora" data-i18n="pAurora">オーロラ</button>
+        <button class="btn" data-target="outer" data-preset="neon" data-i18n="pNeon">ネオン</button>
+        <button class="btn" data-target="outer" data-preset="xray" data-i18n="pXray">X線</button>
+        <button class="btn" data-target="outer" data-preset="heatmap" data-i18n="pHeatmap">ヒートマップ</button>
+        <button class="btn" id="btn-random-outer" data-i18n-title="randMono" title="同系色ランダム">🎲</button>
+        <button class="btn" id="btn-multi-outer" data-i18n-title="randMulti" title="多色ランダム">🎨</button>
+        <button class="btn" id="btn-invert-outer" data-i18n-title="invertPal" title="順序を反転">🌗</button>
+        <div id="color-preview-outer" style="height:18px; flex-grow:1; border-radius:3px; border:1px solid rgba(255,255,255,0.25); min-width:50px;"></div>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="control-label"><span data-i18n="innerPal">内部パレット</span></div>
+      <div class="palette-row">
+        <button class="btn" data-target="inner" data-preset="cherenkov" data-i18n="pCherenkov">チェレンコフ</button>
+        <button class="btn" data-target="inner" data-preset="magma" data-i18n="pMagma">マグマ</button>
+        <button class="btn" data-target="inner" data-preset="concrete" data-i18n="pConcrete">コンクリート</button>
+        <button class="btn" data-target="inner" data-preset="pyramid" data-i18n="pPyramid">ピラミッド</button>
+        <button class="btn" data-target="inner" data-preset="void" data-i18n="pVoid">ボイド</button>
+        <button class="btn" data-target="inner" data-preset="aurora" data-i18n="pAurora">オーロラ</button>
+        <button class="btn" data-target="inner" data-preset="neon" data-i18n="pNeon">ネオン</button>
+        <button class="btn" data-target="inner" data-preset="xray" data-i18n="pXray">X線</button>
+        <button class="btn" data-target="inner" data-preset="heatmap" data-i18n="pHeatmap">ヒートマップ</button>
+        <button class="btn" id="btn-random-inner" data-i18n-title="randMono" title="同系色ランダム">🎲</button>
+        <button class="btn" id="btn-multi-inner" data-i18n-title="randMulti" title="多色ランダム">🎨</button>
+        <button class="btn" id="btn-invert-inner" data-i18n-title="invertPal" title="順序を反転">🌗</button>
+        <div id="color-preview-inner" style="height:18px; flex-grow:1; border-radius:3px; border:1px solid rgba(255,255,255,0.25); min-width:50px;"></div>
       </div>
     </div>
 
     <div class="control-group">
       <div class="control-label">
-        <span>マルチカラー周期 [ 色のループ ]</span>
+        <span data-i18n="palCycles">パレット使用回数</span>
         <span class="val-display" id="val-rainbow">1.00</span>
       </div>
       <input type="range" id="slider-rainbow" min="1.0" max="5.0" step="0.1" value="1.0">
     </div>
 
+    <!-- 4. ミュオン飛跡 -->
+    <div class="section-title" data-i18n="secMuon">4. ミュオン飛跡</div>
+
     <div class="control-group">
       <div class="control-label">
-        <span>ミュオン飛跡 本数 [ 対数軸 0〜1000 ]</span>
+        <span data-i18n="trackCount">飛跡本数（0〜1000）</span>
         <span class="val-display" id="val-trackcount">0</span>
       </div>
       <div style="display:flex; gap:8px; align-items:center;">
         <input type="range" id="slider-trackcount" min="0" max="100" step="1" value="0" style="flex:1;">
-        <button class="btn" id="btn-reroll-tracks" style="padding:3px 8px; white-space:nowrap;">🎲 飛跡引き直し</button>
+        <button class="btn" id="btn-reroll-tracks" style="padding:3px 8px; white-space:nowrap;" data-i18n="reroll">🎲 再抽選</button>
       </div>
       <div style="display:flex; gap:6px; align-items:center; margin-top:4px;">
         <button class="btn" id="btn-muon-play" style="padding:4px 10px; white-space:nowrap;">▶ 再生</button>
         <select id="select-muon-anim" class="btn" style="flex:1; padding:4px 6px; background:#0f172a;">
-          <option value="accumulate">累積モード（5秒で全本数蓄積）</option>
-          <option value="real">リアルモード（通過＋残光ループ）</option>
+          <option value="accumulate" data-i18n="modeAccum">累積モード（5秒）</option>
+          <option value="real" data-i18n="modeReal">リアルモード（連続）</option>
         </select>
       </div>
-      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:2px;">
-        <label class="checkbox-row" style="margin-top:2px;">
-          <input type="checkbox" id="check-muon-slow" checked>
-          <span>内部減衰時スロー</span>
-        </label>
-        <label class="checkbox-row" style="margin-top:2px;">
-          <input type="checkbox" id="check-muon-emphasize" checked>
-          <span>内部減衰時強調</span>
-        </label>
+      <div id="real-mode-opts" style="display:none;">
+        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:2px;">
+          <label class="checkbox-row" style="margin-top:2px;">
+            <input type="checkbox" id="check-muon-slow" checked>
+            <span data-i18n="muonSlow">内部減衰スロー</span>
+          </label>
+          <label class="checkbox-row" style="margin-top:2px;">
+            <input type="checkbox" id="check-muon-emphasize" checked>
+            <span data-i18n="muonEmph">内部減衰強調</span>
+          </label>
+        </div>
+        <div class="control-label" style="margin-top:4px;">
+          <span data-i18n="muonRate">発生レート（本/秒）</span>
+          <span class="val-display" id="val-muon-rate">10</span>
+        </div>
+        <input type="range" id="slider-muon-rate" min="1" max="100" step="1" value="10">
       </div>
-      <div class="control-label" style="margin-top:4px;">
-        <span>リアル再生レート (本/秒)</span>
-        <span class="val-display" id="val-muon-rate">10</span>
-      </div>
-      <input type="range" id="slider-muon-rate" min="1" max="100" step="1" value="10">
       <label class="checkbox-row" style="margin-top:4px;">
         <input type="checkbox" id="check-muon-cos2" checked>
-        <span>cos²θ 分布（OFFで上半球 2π 等方分布）</span>
+        <span data-i18n="muonCos2">天頂角度分布 (cos²θ / OFF: 等方)</span>
       </label>
       <div class="control-label" style="margin-top:4px;">
-        <span>ミュオン最大エネルギー E_max</span>
+        <span data-i18n="muonEmax">最大エネルギー E_max</span>
         <span class="val-display" id="val-muon-emax">2.50</span>
       </div>
       <input type="range" id="slider-muon-emax" min="0.25" max="8.0" step="0.05" value="2.50">
       <div class="control-label" style="margin-top:4px;">
-        <span>ミュオン飛跡 輝度 (Track Intensity)</span>
+        <span data-i18n="trackIntensity">飛跡輝度</span>
         <span class="val-display" id="val-tracks">1.00</span>
       </div>
       <input type="range" id="slider-tracks" min="0.0" max="2.5" step="0.05" value="1.00">
     </div>
+
+    <!-- 5. 光学設定（初期折りたたみ） -->
+    <details class="section-details">
+      <summary data-i18n="secOptics">5. 光学設定（高負荷） ▾</summary>
+      <div class="control-group">
+        <div class="control-label">
+          <span data-i18n="aperture">被写界深度（絞り）</span>
+          <span class="val-display" id="val-aperture">0.00</span>
+        </div>
+        <input type="range" id="slider-aperture" min="0.0" max="0.15" step="0.01" value="0.00">
+        <div class="control-label" style="margin-top:6px;">
+          <span data-i18n="focusDist">ピント距離</span>
+          <span class="val-display" id="val-focus">2.60</span>
+        </div>
+        <input type="range" id="slider-focus" min="1.0" max="4.0" step="0.05" value="2.60">
+      </div>
+    </details>
   </div>
 
   <div style="display:flex; gap:8px; margin-top:8px;">
-    <button class="btn" id="btn-export-settings" style="flex:1; padding:7px;">💾 設定を保存 (JSON)</button>
-    <button class="btn" id="btn-import-settings" style="flex:1; padding:7px;">📂 設定を読み込み</button>
+    <button class="btn" id="btn-export-settings" style="flex:1; padding:7px;" data-i18n="exportJson">💾 設定保存 (JSON)</button>
+    <button class="btn" id="btn-import-settings" style="flex:1; padding:7px;" data-i18n="importJson">📂 設定読込</button>
     <input type="file" id="input-import-settings" accept=".json,application/json" style="display:none;">
   </div>
-  <button class="btn btn-primary" id="btn-save">高解像度で保存 (2160 × 2160 正方形 PNG)</button>
+  <button class="btn btn-primary" id="btn-save" data-i18n="savePng">高解像度PNG保存 (2160 × 2160)</button>
 </div>
 
 <script type="module">
@@ -378,23 +431,24 @@ import * as THREE from './three.module.min.js';
 // --- 状態管理 ---
 const state = {
   power: 6.0,
-  density: 22.0,
+  density: 1.0,
   rotX: 0.40,
   rotY: 0.25,
-  cutawayMode: 1.0,
+  cutawayMode: 0.0,
   cutX: 0.0,
   cutY: 0.0,
   cutZ: 0.0,
   fold: 0.0,
   julia: 0.0,
   twist: 0.0,
-  penetration: 0.50,
+  penetration: 0.0,
   aperture: 0.0,
   focusDist: 2.60,
   minIter: 0.0,
   maxIter: 12.0,
   densMin: 0.0,
   densMax: 1.0,
+  logColor: 0.0,
   rainbow: 1.0,
   muonTracks: 1.0,
   muonCount: 0.0,
@@ -481,6 +535,7 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
   uniform float u_maxIter;
   uniform float u_densMin;
   uniform float u_densMax;
+  uniform float u_logColor;
   uniform float u_rainbow;
   uniform float u_muonTracks;
   uniform float u_muonCount;
@@ -515,7 +570,14 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
   // 現在のパレットの3色グラデーションに沿って反復周期カラーを生成する関数
   vec3 evalPalette(float t, vec3 cStart, vec3 cMid, vec3 cEnd, float isFullRainbow) {
     if (isFullRainbow > 0.5) {
-      return cosinePalette(t, vec3(0.52), vec3(0.48), vec3(0.0, 0.33, 0.67));
+      // 紫(低) → 青 → 水色 → 緑 → 黄 → 赤(高) のヒートマップ
+      float u = (u_rainbow <= 1.01) ? clamp(t, 0.0, 1.0) : fract(t);
+      float s = u * 5.0;
+      if (s < 1.0) return mix(vec3(0.45, 0.00, 0.85), vec3(0.00, 0.15, 1.00), s);
+      if (s < 2.0) return mix(vec3(0.00, 0.15, 1.00), vec3(0.00, 0.85, 1.00), s - 1.0);
+      if (s < 3.0) return mix(vec3(0.00, 0.85, 1.00), vec3(0.00, 0.95, 0.25), s - 2.0);
+      if (s < 4.0) return mix(vec3(0.00, 0.95, 0.25), vec3(1.00, 0.95, 0.00), s - 3.0);
+      return mix(vec3(1.00, 0.95, 0.00), vec3(1.00, 0.10, 0.00), s - 4.0);
     }
     // 0.0 -> 1.0 -> 0.0 の三角波でパレット内の3色を滑らかに往復・循環させる
     float w = 1.0 - abs(fract(t) * 2.0 - 1.0);
@@ -807,14 +869,15 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
 
     // カメラ位置(ro = 2.8)に合わせ、構造体手前(t = 1.0)から開始
     float t = 1.0;
-    float shellAccum = 0.0; // 外皮（ガワ）の蓄積
-    float coreAccum = 0.0;  // 断面（内部パレット）の蓄積
-    float accumIter = 0.0;
+    float sIn = 0.0;         // オブジェクト内部の累積通過距離
+    float effShellLen = 0.0; // 手前スキップ後の有効通過厚（外皮）
+    float effCoreLen = 0.0;  // 手前スキップ後の有効通過厚（断面）
+    float colDensity = 0.0;  // 純粋な物質厚（線積分密度）
     float accumDepth = 0.0;
     float weightSum = 0.0;
-    float transmittance = 1.0;
     bool hitSurface = false;
     float isCrossSection = 0.0;
+    float skipLen = u_penetration * 1.6;
 
     for(int i = 0; i < ${RAY_STEPS}; i++) {
       vec3 p = ro + rd * t;
@@ -827,8 +890,9 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
       float inCut = min(p.x - u_cutPos.x, min(p.y - u_cutPos.y, p.z - u_cutPos.z));
       float dEff = (u_cutawayMode > 0.5) ? max(d, inCut) : d;
 
-      // 限界突破時はレイの最小歩幅を小さくし、奥のディテールまで拾いきる
-      float stepSize = max(abs(dEff) * 0.5, ${RAY_STEP_MIN});
+      // 構造体内部を端から端まで貫通できる歩幅を確保
+      float minStep = ${isLimitBreak ? RAY_STEP_MIN : '0.032'};
+      float stepSize = (dEff < 0.02) ? minStep : max(dEff * 0.65, minStep);
 
       // 初めて本体表面に到達した瞬間に、切断面(inCut ≈ 0)か外皮かを判定
       if (!hitSurface && dEff < 0.025) {
@@ -838,69 +902,63 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
         }
       }
 
-      // 限界透視深度（Penetration）による物理密度のダイナミックスケーリング
-      float penScale = exp((0.5 - u_penetration) * 6.0);
-      float stoppingPower = (u_density / 22.0) * penScale;
+      // 内部通過距離の積算と、手前スキップ厚（skipLen）を超えた有効区間の抽出
+      float solidInterior = smoothstep(0.025, -0.005, dEff);
+      float inStep = solidInterior * stepSize;
+      sIn += inStep;
+      float effStep = clamp(sIn - skipLen, 0.0, inStep);
 
-      // 切り取り後のソリッド密度
-      float solidInterior = exp(-max(dEff, 0.0) * 24.0);
-      float baseDensity = solidInterior * (0.45 + 0.75 * orbitCore) * stoppingPower;
+      if (effStep > 0.0) {
+        float physRho = (0.20 + 0.50 * iterVal + 0.30 * orbitCore) * u_density;
+        colDensity += physRho * effStep;
+        effShellLen += effStep * (1.0 - isCrossSection);
+        effCoreLen  += effStep * isCrossSection;
+        accumDepth  += effStep * t;
+        weightSum   += effStep;
+      }
 
-      float wShell = baseDensity * (1.0 - isCrossSection) * stepSize * 2.6 * transmittance;
-      float wCore  = baseDensity * isCrossSection * (0.75 + 0.65 * iterVal) * stepSize * 3.0 * transmittance;
-
-      shellAccum += wShell;
-      coreAccum  += wCore;
-
-      float wTotal = wShell + wCore;
-      accumIter += wTotal * iterVal;
-      accumDepth += wTotal * t;
-      weightSum += wTotal;
-
-      transmittance *= exp(-baseDensity * 1.35 * stepSize * 2.5);
-
-      if(transmittance < stopThreshold || t > ${RAY_MAX_DIST}) break;
+      if(t > ${RAY_MAX_DIST}) break;
       t += stepSize;
     }
 
-    // 【白飛び防止】ソフトサチュレーション関数 1.0 - exp(-x) で高エネルギー領域も階調を潰さず0.0〜1.0に収める
-    // vShell, vCore は物理的な不透明度（構造体の実体）としてそのまま維持する
-    float vShell = 1.0 - exp(-shellAccum * 1.25);
-    float vCore  = 1.0 - exp(-coreAccum  * 0.95);
-    float avgIter = (weightSum > 0.0001) ? (accumIter / weightSum) : 0.0;
+    // 存在感（背景との分離・輝度）は密度倍率に依存せず、有効通過厚 s_eff のみで決定
+    float effTotal = effShellLen + effCoreLen;
+    float presence = 1.0 - exp(-effTotal * 6.0);
+    float bodyTrans = exp(-effTotal * 6.0);
 
-    // 【パレットマッピングのフルレンジ化】
-    // 物理的な不透明度（vShell, vCore）は削らず、色を決める位相だけを指定レンジで0.0〜1.0に引き伸ばす
+    // 基準物質厚 X_ref = 1.2 で正規化し、線形／対数カラースケールを適用
+    float xNorm = colDensity / 1.2;
+    float scaledVal = (u_logColor > 0.5)
+      ? (log(1.0 + 99.0 * max(xNorm, 0.0)) / log(100.0))
+      : xNorm;
     float densSpan = max(u_densMax - u_densMin, 0.0001);
-    float colorShell = clamp((vShell - u_densMin) / densSpan, 0.0, 1.0);
-    float colorCore  = clamp((vCore  - u_densMin) / densSpan, 0.0, 1.0);
+    float mappedDens = clamp((scaledVal - u_densMin) / densSpan, 0.0, 1.0);
 
     // --- 1. 外部パレットによる外皮（Outer Shell）の色彩計算 ---
-    float outerPhase = colorShell * 0.5 + avgIter * u_rainbow;
-    if (u_outerReversed > 0.5 && u_outerFullRainbow > 0.5) outerPhase = -outerPhase;
+    float outerPhase = mappedDens * u_rainbow;
+    if (u_outerReversed > 0.5 && u_outerFullRainbow > 0.5) {
+      outerPhase = (u_rainbow <= 1.01) ? (1.0 - clamp(outerPhase, 0.0, 1.0)) : -outerPhase;
+    }
     vec3 outerPal = evalPalette(outerPhase, u_outerStart, u_outerMid, u_outerEnd, u_outerFullRainbow);
-    
-    // 物理的な不透明度(vShell)を使って輝度や陰影をつける（色はフルレンジに引き伸ばされた outerPal）
-    vec3 outerCol = outerPal * (0.15 + 0.95 * vShell);
-    outerCol += mix(u_outerEnd, vec3(1.0), 0.35) * pow(vShell, 3.0) * 0.35;
+    vec3 outerCol = outerPal * (0.45 + 0.55 * presence);
 
     // --- 2. 内部パレットによる内部骨格（Inner Core）の色彩計算 ---
-    float innerPhase = colorCore * 0.5 + avgIter * u_rainbow;
-    if (u_innerReversed > 0.5 && u_innerFullRainbow > 0.5) innerPhase = -innerPhase;
+    float innerPhase = mappedDens * u_rainbow;
+    if (u_innerReversed > 0.5 && u_innerFullRainbow > 0.5) {
+      innerPhase = (u_rainbow <= 1.01) ? (1.0 - clamp(innerPhase, 0.0, 1.0)) : -innerPhase;
+    }
     vec3 innerPal = evalPalette(innerPhase, u_innerStart, u_innerMid, u_innerEnd, u_innerFullRainbow);
-    vec3 innerCol = innerPal * (0.15 + 0.95 * vCore);
-    innerCol += mix(u_innerEnd, vec3(1.0), 0.45) * pow(vCore, 3.5) * 0.42;
+    vec3 innerCol = innerPal * (0.45 + 0.55 * presence);
 
     // --- 3. 外皮（外部パレット）と断面（内部パレット）の合成 ---
-    float mixInner = coreAccum / max(shellAccum + coreAccum, 0.0001);
+    float mixInner = effCoreLen / max(effTotal, 0.0001);
     vec3 structCol = mix(outerCol, innerCol, mixInner);
 
-    float presence = max(vShell, vCore);
-    vec3 col = mix(vec3(0.01, 0.015, 0.025), structCol, smoothstep(0.0, 0.15, presence));
+    vec3 col = mix(vec3(0.01, 0.015, 0.025), structCol, presence);
 
     // 上半球から飛来し、物質通過によるエネルギー損失と3D遮蔽を伴う宇宙線ミュオン飛跡を加算合成
     float surfaceDepth = (weightSum > 0.0001) ? (accumDepth / weightSum) : 100.0;
-    vec3 tracks = renderMuonTracks(ro, rd, u_density / 22.0, surfaceDepth, transmittance);
+    vec3 tracks = renderMuonTracks(ro, rd, u_density, surfaceDepth, bodyTrans);
     col += tracks;
     totalCol += col;
     }
@@ -936,6 +994,7 @@ const uniforms = {
   u_maxIter: { value: state.maxIter },
   u_densMin: { value: state.densMin },
   u_densMax: { value: state.densMax },
+  u_logColor: { value: state.logColor },
   u_rainbow: { value: state.rainbow },
   u_muonTracks: { value: state.muonTracks },
   u_muonCount: { value: state.muonCount },
@@ -1039,6 +1098,7 @@ function syncUniforms() {
   uniforms.u_maxIter.value = state.maxIter;
   uniforms.u_densMin.value = state.densMin;
   uniforms.u_densMax.value = state.densMax;
+  uniforms.u_logColor.value = state.logColor;
   uniforms.u_rainbow.value = state.rainbow;
   uniforms.u_muonTracks.value = state.muonTracks;
   uniforms.u_muonCount.value = state.muonCount;
@@ -1102,9 +1162,10 @@ function requestRender(lowResPreview = false) {
       if (iterSlider) iterSlider.value = safeIter;
       if (iterVal) iterVal.textContent = safeIter;
 
+      const minSlider = document.getElementById('slider-miniter');
+      if (minSlider) minSlider.max = Math.max(0, safeIter - 1);
       if (state.minIter >= safeIter) {
         state.minIter = Math.max(0, safeIter - 2);
-        const minSlider = document.getElementById('slider-miniter');
         const minVal = document.getElementById('val-miniter');
         if (minSlider) minSlider.value = state.minIter;
         if (minVal) minVal.textContent = state.minIter;
@@ -1144,10 +1205,11 @@ function setRainbowValue(v) {
 }
 
 function updateColorPreview() {
+  const heatGrad = '#7300d9, #0026ff, #00d9ff, #00f240, #fff200, #ff1a00';
   if (previewOuter) {
     if (state.outerFullRainbow > 0.5) {
       const deg = state.outerReversed > 0.5 ? '270deg' : '90deg';
-      previewOuter.style.background = `linear-gradient(${deg}, #ff0055, #ffaa00, #00ff66, #00aaff, #aa00ff)`;
+      previewOuter.style.background = `linear-gradient(${deg}, ${heatGrad})`;
     } else {
       const c1 = `#${state.outerStart.getHexString()}`;
       const c2 = `#${state.outerMid.getHexString()}`;
@@ -1158,7 +1220,7 @@ function updateColorPreview() {
   if (previewInner) {
     if (state.innerFullRainbow > 0.5) {
       const deg = state.innerReversed > 0.5 ? '270deg' : '90deg';
-      previewInner.style.background = `linear-gradient(${deg}, #ff0055, #ffaa00, #00ff66, #00aaff, #aa00ff)`;
+      previewInner.style.background = `linear-gradient(${deg}, ${heatGrad})`;
     } else {
       const c1 = `#${state.innerStart.getHexString()}`;
       const c2 = `#${state.innerMid.getHexString()}`;
@@ -1168,20 +1230,30 @@ function updateColorPreview() {
   }
 }
 
-function generateRandomGradient(target) {
+function generateRandomGradient(target, isMulti = false) {
   const h1 = Math.random();
-  const h2 = (h1 + 0.12 + Math.random() * 0.25) % 1.0;
-  const h3 = (h2 + 0.12 + Math.random() * 0.25) % 1.0;
+  const dir = Math.random() < 0.5 ? 1.0 : -1.0;
+  const step1 = isMulti ? (0.21 + Math.random() * 0.05) : (0.03 + Math.random() * 0.04);
+  const step2 = isMulti ? (0.21 + Math.random() * 0.05) : (0.03 + Math.random() * 0.04);
+  const h2 = (h1 + dir * step1 + 1.0) % 1.0;
+  const h3 = (h2 + dir * step2 + 1.0) % 1.0;
+
+  const s1 = isMulti ? 1.0 : 0.85;
+  const s2 = 1.0;
+  const s3 = isMulti ? 1.0 : 0.95;
+  const l1 = isMulti ? 0.50 : 0.10;
+  const l2 = isMulti ? 0.54 : 0.50;
+  const l3 = isMulti ? 0.58 : 0.80;
 
   if (target === 'outer') {
-    state.outerStart.setHSL(h1, 0.7 + Math.random() * 0.3, 0.15);
-    state.outerMid.setHSL(h2,   0.8 + Math.random() * 0.2, 0.45);
-    state.outerEnd.setHSL(h3,   0.8 + Math.random() * 0.2, 0.80);
+    state.outerStart.setHSL(h1, s1, l1);
+    state.outerMid.setHSL(h2,   s2, l2);
+    state.outerEnd.setHSL(h3,   s3, l3);
     state.outerFullRainbow = 0.0;
   } else {
-    state.innerStart.setHSL(h1, 0.7 + Math.random() * 0.3, 0.15);
-    state.innerMid.setHSL(h2,   0.8 + Math.random() * 0.2, 0.45);
-    state.innerEnd.setHSL(h3,   0.8 + Math.random() * 0.2, 0.80);
+    state.innerStart.setHSL(h1, s1, l1);
+    state.innerMid.setHSL(h2,   s2, l2);
+    state.innerEnd.setHSL(h3,   s3, l3);
     state.innerFullRainbow = 0.0;
   }
 
@@ -1198,11 +1270,13 @@ const presets = {
   aurora:    { start: 0x001a11, mid: 0x008080, end: 0x00ff88, fullRainbow: 0.0 },
   neon:      { start: 0x1a001a, mid: 0xff0055, end: 0x00ffff, fullRainbow: 0.0 },
   xray:      { start: 0x00111a, mid: 0x008888, end: 0xddffff, fullRainbow: 0.0 },
-  rainbow:   { start: 0x051937, mid: 0x008793, end: 0xa8eb12, fullRainbow: 1.0 }
+  heatmap:   { start: 0x7300d9, mid: 0x00f240, end: 0xff1a00, fullRainbow: 1.0 }
 };
 
-document.getElementById('btn-random-outer').addEventListener('click', () => generateRandomGradient('outer'));
-document.getElementById('btn-random-inner').addEventListener('click', () => generateRandomGradient('inner'));
+document.getElementById('btn-random-outer').addEventListener('click', () => generateRandomGradient('outer', false));
+document.getElementById('btn-random-inner').addEventListener('click', () => generateRandomGradient('inner', false));
+document.getElementById('btn-multi-outer').addEventListener('click', () => generateRandomGradient('outer', true));
+document.getElementById('btn-multi-inner').addEventListener('click', () => generateRandomGradient('inner', true));
 
 // パレットのグラデーション順序（start と end）を入れ替える。レインボー時は反転フラグを切り替える。
 function reversePaletteOrder(target) {
@@ -1257,16 +1331,19 @@ function bindSlider(id, valId, key) {
   if (!slider) return;
   slider.addEventListener('input', () => {
     let v = parseFloat(slider.value);
-    // 反復下限と反復上限が逆転しないように連動補正
+    // 反復下限と反復上限が逆転しないように連動補正（下限のmaxも上限-1に同期）
     if (key === 'minIter' && v >= state.maxIter) {
       v = Math.max(0, state.maxIter - 1);
       slider.value = v;
-    } else if (key === 'maxIter' && v <= state.minIter) {
-      state.minIter = Math.max(0, v - 1);
+    } else if (key === 'maxIter') {
       const minSlider = document.getElementById('slider-miniter');
-      const minVal = document.getElementById('val-miniter');
-      if (minSlider) minSlider.value = state.minIter;
-      if (minVal) minVal.textContent = state.minIter;
+      if (minSlider) minSlider.max = Math.max(0, Math.round(v) - 1);
+      if (v <= state.minIter) {
+        state.minIter = Math.max(0, v - 1);
+        const minVal = document.getElementById('val-miniter');
+        if (minSlider) minSlider.value = state.minIter;
+        if (minVal) minVal.textContent = state.minIter;
+      }
     }
     state[key] = v;
     const isInt = (key === 'minIter' || key === 'maxIter' || key === 'muonCount' || key === 'muonRate');
@@ -1278,7 +1355,26 @@ function bindSlider(id, valId, key) {
 }
 
 bindSlider('slider-power', 'val-power', 'power');
-bindSlider('slider-density', 'val-density', 'density');
+
+function formatDensity(v) {
+  return v >= 10.0 ? `×${v.toFixed(1)}` : `×${v.toFixed(2)}`;
+}
+const densitySlider = document.getElementById('slider-density');
+const densityVal = document.getElementById('val-density');
+if (densitySlider) {
+  densitySlider.addEventListener('input', () => {
+    const d = Math.pow(10, parseFloat(densitySlider.value));
+    state.density = d;
+    if (densityVal) densityVal.textContent = formatDensity(d);
+    syncUniforms();
+    requestRender(true);
+  });
+}
+document.getElementById('check-logcolor').addEventListener('change', (e) => {
+  state.logColor = e.target.checked ? 1.0 : 0.0;
+  syncUniforms();
+  requestRender(false);
+});
 bindSlider('slider-cutx', 'val-cutx', 'cutX');
 bindSlider('slider-cuty', 'val-cuty', 'cutY');
 bindSlider('slider-cutz', 'val-cutz', 'cutZ');
@@ -1447,9 +1543,57 @@ if (selectMuonAnim) {
   });
 }
 
+let cutIntroPlayed = false;
+let cutAnimRaf = null;
+
+function setCutSliderUI(x, y, z) {
+  state.cutX = x; state.cutY = y; state.cutZ = z;
+  const sx = document.getElementById('slider-cutx'), vx = document.getElementById('val-cutx');
+  const sy = document.getElementById('slider-cuty'), vy = document.getElementById('val-cuty');
+  const sz = document.getElementById('slider-cutz'), vz = document.getElementById('val-cutz');
+  if (sx) sx.value = x; if (vx) vx.textContent = x.toFixed(2);
+  if (sy) sy.value = y; if (vy) vy.textContent = y.toFixed(2);
+  if (sz) sz.value = z; if (vz) vz.textContent = z.toFixed(2);
+}
+
+['slider-cutx', 'slider-cuty', 'slider-cutz'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', () => {
+    if (cutAnimRaf) { cancelAnimationFrame(cutAnimRaf); cutAnimRaf = null; }
+  });
+});
+
 document.getElementById('check-cutaway').addEventListener('change', (e) => {
+  if (cutAnimRaf) { cancelAnimationFrame(cutAnimRaf); cutAnimRaf = null; }
   state.cutawayMode = e.target.checked ? 1.0 : 0.0;
-  requestRender(false);
+
+  if (e.target.checked && !cutIntroPlayed) {
+    cutIntroPlayed = true;
+    const duration = 2000;
+    const startTs = performance.now();
+    setCutSliderUI(-1.6, -1.6, 1.6);
+    if (!state.muonAnimPlaying) setCanvasResolution(0.6);
+
+    const stepCut = (now) => {
+      if (state.cutawayMode < 0.5 || state.isRendering) { cutAnimRaf = null; return; }
+      const p = Math.min((now - startTs) / duration, 1.0);
+      const ease = 1.0 - Math.pow(1.0 - p, 3.0); // 滑らかに減速して停止
+      const zVal = 1.6 * (1.0 - ease);
+      setCutSliderUI(-1.6, -1.6, zVal);
+      syncUniforms();
+      if (!state.muonAnimPlaying) renderer.render(scene, camera);
+
+      if (p < 1.0) {
+        cutAnimRaf = requestAnimationFrame(stepCut);
+      } else {
+        cutAnimRaf = null;
+        requestRender(false);
+      }
+    };
+    cutAnimRaf = requestAnimationFrame(stepCut);
+  } else {
+    requestRender(false);
+  }
 });
 
 // パネル開閉（閉じると正方形キャンバスが自動で大きく広がります）
@@ -1767,7 +1911,6 @@ document.getElementById('btn-save').addEventListener('click', async () => {
 // --- 設定の保存・読み込み（JSON） ---
 const sliderMap = [
   ['slider-power', 'val-power', 'power', false],
-  ['slider-density', 'val-density', 'density', false],
   ['slider-cutx', 'val-cutx', 'cutX', false],
   ['slider-cuty', 'val-cuty', 'cutY', false],
   ['slider-cutz', 'val-cutz', 'cutZ', false],
@@ -1808,6 +1951,7 @@ document.getElementById('btn-export-settings').addEventListener('click', () => {
     maxIter: state.maxIter,
     densMin: state.densMin,
     densMax: state.densMax,
+    logColor: state.logColor,
     rainbow: state.rainbow,
     muonTracks: state.muonTracks,
     muonCount: state.muonCount,
@@ -1857,6 +2001,21 @@ importInput.addEventListener('change', (e) => {
           if (sp) sp.textContent = isInt ? Math.round(d[key]) : d[key].toFixed(2);
         }
       }
+      const minIterSl = document.getElementById('slider-miniter');
+      if (minIterSl) {
+        minIterSl.max = Math.max(0, Math.round(state.maxIter) - 1);
+        minIterSl.value = state.minIter;
+      }
+      if (typeof d.density === 'number' && d.density > 0) {
+        state.density = Math.min(100.0, Math.max(0.01, d.density));
+        if (densitySlider) densitySlider.value = Math.log10(state.density);
+        if (densityVal) densityVal.textContent = formatDensity(state.density);
+      }
+      if (typeof d.logColor === 'number') {
+        state.logColor = d.logColor;
+        const cbLog = document.getElementById('check-logcolor');
+        if (cbLog) cbLog.checked = d.logColor > 0.5;
+      }
       if (typeof d.rotX === 'number') state.rotX = d.rotX;
       if (typeof d.rotY === 'number') state.rotY = d.rotY;
       if (Array.isArray(d.pan) && d.pan.length === 2) state.pan.set(d.pan[0], d.pan[1]);
@@ -1899,6 +2058,126 @@ importInput.addEventListener('change', (e) => {
   };
   reader.readAsText(file);
 });
+
+// --- リアルモード専用UIの表示切替 ---
+const realModeOpts = document.getElementById('real-mode-opts');
+function updateRealModeUI() {
+  if (realModeOpts && selectMuonAnim) {
+    realModeOpts.style.display = (selectMuonAnim.value === 'real') ? 'block' : 'none';
+  }
+}
+if (selectMuonAnim) {
+  selectMuonAnim.addEventListener('change', updateRealModeUI);
+}
+updateRealModeUI();
+
+// --- 視点リセット ---
+const btnResetView = document.getElementById('btn-reset-view');
+if (btnResetView) {
+  btnResetView.addEventListener('click', (e) => {
+    e.stopPropagation();
+    state.rotX = 0.40;
+    state.rotY = 0.25;
+    state.pan.set(0.0, 0.0);
+    state.zoom = 1.0;
+    syncUniforms();
+    requestRender(false);
+  });
+}
+
+// --- 日英切り替え（URLパラメータ ?lang=en 対応） ---
+const I18N = {
+  ja: {
+    hint: '左ドラッグ / 1本指 : 3D回転<br>右(Shift)ドラッグ / 2本指 : 平行移動<br>ホイール / ピンチ : 拡大縮小',
+    resetView: '↺ 視点', closePanel: '▼ 閉じる', openPanel: '▲ 開く',
+    secFractal: '1. フラクタル形状', secDensity: '2. 密度・透過・断面',
+    secColor: '3. カラー', secMuon: '4. ミュオン飛跡', secOptics: '5. 光学設定（高負荷） ▾',
+    power: 'フラクタル次数 (n)', julia: 'ジュリア集合ブレンド',
+    fold: '空間折り返し（対称化）', twist: '空間のねじれ',
+    iterRange: '反復回数', min: '下限', max: '上限',
+    density: '密度', penetration: '透明度', densRange: '描画密度範囲', logColor: '対数カラースケール',
+    cutaway: '3D断面切り取り (x > a, y > b, z > c)',
+    cutX: '断面位置 a (X)', cutY: '断面位置 b (Y)', cutZ: '断面位置 c (Z)',
+    outerPal: '外部パレット', innerPal: '内部パレット', palCycles: 'パレット使用回数',
+    pCherenkov: 'チェレンコフ', pMagma: 'マグマ', pConcrete: 'コンクリート', pPyramid: 'ピラミッド',
+    pVoid: 'ボイド', pAurora: 'オーロラ', pNeon: 'ネオン', pXray: 'X線',
+    pHeatmap: 'ヒートマップ', pSpectrum: 'スペクトル',
+    randMono: '同系色ランダム', randMulti: '多色ランダム', invertPal: '順序を反転',
+    trackCount: '飛跡本数（0〜1000）', reroll: '🎲 再抽選',
+    play: '▶ 再生', stop: '■ 停止',
+    modeAccum: '累積モード（5秒）', modeReal: 'リアルモード（連続）',
+    muonSlow: '内部減衰スロー', muonEmph: '内部減衰強調', muonRate: '発生レート（本/秒）',
+    muonCos2: '天頂角度分布 (cos²θ / OFF: 等方)', muonEmax: '最大エネルギー E_max',
+    trackIntensity: '飛跡輝度', aperture: '被写界深度（絞り）', focusDist: 'ピント距離',
+    exportJson: '💾 設定保存 (JSON)', importJson: '📂 設定読込',
+    savePng: '高解像度PNG保存 (2160 × 2160)'
+  },
+  en: {
+    hint: 'Left Drag / 1-Finger : Orbit<br>Right(Shift) Drag / 2-Finger : Pan<br>Wheel / Pinch : Zoom',
+    resetView: '↺ Reset', closePanel: '▼ Close', openPanel: '▲ Open',
+    secFractal: '1. Fractal Geometry', secDensity: '2. Density & Cross-Section',
+    secColor: '3. Color Palette', secMuon: '4. Muon Tracks', secOptics: '5. Optics (Heavy) ▾',
+    power: 'Fractal Power (n)', julia: 'Julia Set Blend',
+    fold: 'Space Folding (Symmetry)', twist: 'Space Twist',
+    iterRange: 'Iterations', min: 'Min', max: 'Max',
+    density: 'Density', penetration: 'Transparency', densRange: 'Render Density Range', logColor: 'Log Color Scale',
+    cutaway: '3D Cutaway (x > a, y > b, z > c)',
+    cutX: 'Cut Position a (X)', cutY: 'Cut Position b (Y)', cutZ: 'Cut Position c (Z)',
+    outerPal: 'Outer Palette', innerPal: 'Inner Palette', palCycles: 'Palette Cycles',
+    pCherenkov: 'Cherenkov', pMagma: 'Magma', pConcrete: 'Concrete', pPyramid: 'Pyramid',
+    pVoid: 'Void', pAurora: 'Aurora', pNeon: 'Neon', pXray: 'X-Ray',
+    pHeatmap: 'Heatmap', pSpectrum: 'Spectrum',
+    randMono: 'Analogous Random', randMulti: 'Multi-Hue Random', invertPal: 'Invert Order',
+    trackCount: 'Track Count (0–1000)', reroll: '🎲 Reroll',
+    play: '▶ Play', stop: '■ Stop',
+    modeAccum: 'Accumulate (5s)', modeReal: 'Real-Time (Loop)',
+    muonSlow: 'Slow Inside', muonEmph: 'Highlight Inside', muonRate: 'Rate (tracks/s)',
+    muonCos2: 'Zenith Angle Dist. (cos²θ / OFF: Isotropic)', muonEmax: 'Max Energy E_max',
+    trackIntensity: 'Track Intensity', aperture: 'Depth of Field (Aperture)', focusDist: 'Focus Distance',
+    exportJson: '💾 Save Settings (JSON)', importJson: '📂 Load Settings',
+    savePng: 'Save High-Res PNG (2160 × 2160)'
+  }
+};
+
+let currentLang = (new URLSearchParams(window.location.search).get('lang') === 'en') ? 'en' : 'ja';
+const btnLang = document.getElementById('btn-lang');
+
+function syncDynamicLabels() {
+  const dict = I18N[currentLang];
+  if (toggleLabel) toggleLabel.textContent = uiPanel.classList.contains('collapsed') ? dict.openPanel : dict.closePanel;
+  if (btnMuonPlay) btnMuonPlay.textContent = state.muonAnimPlaying ? dict.stop : dict.play;
+}
+
+function applyLanguage(lang) {
+  currentLang = lang;
+  const dict = I18N[lang];
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    if (dict[k] !== undefined) el.textContent = dict[k];
+  });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => {
+    const k = el.getAttribute('data-i18n-html');
+    if (dict[k] !== undefined) el.innerHTML = dict[k];
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => {
+    const k = el.getAttribute('data-i18n-title');
+    if (dict[k] !== undefined) el.title = dict[k];
+  });
+  if (btnLang) btnLang.textContent = (lang === 'ja') ? 'EN' : 'JA';
+  syncDynamicLabels();
+}
+
+if (btnLang) {
+  btnLang.addEventListener('click', (e) => {
+    e.stopPropagation();
+    applyLanguage(currentLang === 'ja' ? 'en' : 'ja');
+  });
+}
+document.getElementById('panel-toggle').addEventListener('click', () => setTimeout(syncDynamicLabels, 0));
+if (btnMuonPlay) btnMuonPlay.addEventListener('click', () => setTimeout(syncDynamicLabels, 0));
+
+applyLanguage(currentLang);
 
 // 初期描画
 updateColorPreview();
