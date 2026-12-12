@@ -274,12 +274,37 @@
         <input type="checkbox" id="check-logcolor">
         <span data-i18n="logColor">対数カラースケール</span>
       </label>
+      <label class="checkbox-row" style="margin-top:4px;">
+        <input type="checkbox" id="check-shading" checked>
+        <span data-i18n="shading">立体陰影</span>
+      </label>
+      <div id="shading-opts" style="margin-top:4px; padding-left:6px; border-left:2px solid rgba(0,229,255,0.25);">
+        <div class="control-label" style="margin-top:2px;">
+          <span data-i18n="shadeDiffuse">拡散反射</span>
+          <span class="val-display" id="val-diffuse">0.45</span>
+        </div>
+        <input type="range" id="slider-diffuse" min="0.0" max="1.0" step="0.02" value="0.45">
+        <div class="control-label" style="margin-top:4px;">
+          <span data-i18n="shadeRim">リム光</span>
+          <span class="val-display" id="val-rim">0.00</span>
+        </div>
+        <input type="range" id="slider-rim" min="0.0" max="1.0" step="0.02" value="0.00">
+        <div class="control-label" style="margin-top:4px;">
+          <span data-i18n="shadeSpec">光沢</span>
+          <span class="val-display" id="val-spec">0.00</span>
+        </div>
+        <input type="range" id="slider-spec" min="0.0" max="1.0" step="0.02" value="0.00">
+      </div>
     </div>
 
     <div class="control-group">
       <label class="checkbox-row">
         <input type="checkbox" id="check-cutaway">
         <span data-i18n="cutaway">3D断面切り取り (x &gt; a, y &gt; b, z &gt; c)</span>
+      </label>
+      <label class="checkbox-row" style="margin-top:2px; padding-left:14px;">
+        <input type="checkbox" id="check-cutdetail">
+        <span data-i18n="cutDetail">断面2D詳細描画（反復構造を直接表示）</span>
       </label>
       <div class="control-label" style="margin-top:4px;">
         <span data-i18n="cutX">断面位置 a (X)</span>
@@ -435,6 +460,7 @@ const state = {
   rotX: 0.40,
   rotY: 0.25,
   cutawayMode: 0.0,
+  cutDetail: 0.0,
   cutX: 0.0,
   cutY: 0.0,
   cutZ: 0.0,
@@ -449,6 +475,10 @@ const state = {
   densMin: 0.0,
   densMax: 1.0,
   logColor: 0.0,
+  shading: 1.0,
+  shadeDiffuse: 0.45,
+  shadeRim: 0.0,
+  shadeSpec: 0.0,
   rainbow: 1.0,
   muonTracks: 1.0,
   muonCount: 0.0,
@@ -524,6 +554,7 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
   uniform float u_density;
   uniform vec2 u_rot;
   uniform float u_cutawayMode;
+  uniform float u_cutDetail;
   uniform vec3 u_cutPos;
   uniform float u_fold;
   uniform float u_julia;
@@ -536,6 +567,12 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
   uniform float u_densMin;
   uniform float u_densMax;
   uniform float u_logColor;
+  uniform float u_shading;
+  uniform float u_diffuse;
+  uniform float u_rim;
+  uniform float u_spec;
+  uniform vec2 u_densCalib;
+  uniform float u_calibMode;
   uniform float u_rainbow;
   uniform float u_muonTracks;
   uniform float u_muonCount;
@@ -567,20 +604,18 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
     return a + b * cos(6.283185 * (vec3(1.0, 1.0, 1.0) * t + d));
   }
 
-  // 現在のパレットの3色グラデーションに沿って反復周期カラーを生成する関数
+  // 現在のパレットの3色グラデーションに沿ってカラーを生成する関数（t=0→1で単調遷移、t>1で往復循環）
   vec3 evalPalette(float t, vec3 cStart, vec3 cMid, vec3 cEnd, float isFullRainbow) {
+    float w = 1.0 - abs(fract(t * 0.5) * 2.0 - 1.0);
     if (isFullRainbow > 0.5) {
       // 紫(低) → 青 → 水色 → 緑 → 黄 → 赤(高) のヒートマップ
-      float u = (u_rainbow <= 1.01) ? clamp(t, 0.0, 1.0) : fract(t);
-      float s = u * 5.0;
+      float s = w * 5.0;
       if (s < 1.0) return mix(vec3(0.45, 0.00, 0.85), vec3(0.00, 0.15, 1.00), s);
       if (s < 2.0) return mix(vec3(0.00, 0.15, 1.00), vec3(0.00, 0.85, 1.00), s - 1.0);
       if (s < 3.0) return mix(vec3(0.00, 0.85, 1.00), vec3(0.00, 0.95, 0.25), s - 2.0);
       if (s < 4.0) return mix(vec3(0.00, 0.95, 0.25), vec3(1.00, 0.95, 0.00), s - 3.0);
       return mix(vec3(1.00, 0.95, 0.00), vec3(1.00, 0.10, 0.00), s - 4.0);
     }
-    // 0.0 -> 1.0 -> 0.0 の三角波でパレット内の3色を滑らかに往復・循環させる
-    float w = 1.0 - abs(fract(t) * 2.0 - 1.0);
     w = smoothstep(0.0, 1.0, w);
     if (w < 0.5) {
       return mix(cStart, cMid, w * 2.0);
@@ -640,12 +675,31 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
     }
 
     float smoothIter = iterCount - log2(max(1.0, log(max(m, 1.0001)) * 0.5));
-    float normIter = clamp((smoothIter - u_minIter) / max(1.0, u_maxIter - u_minIter), 0.0, 1.0);
+    float normIter = clamp((smoothIter - u_minIter) / max(1.0, ${ITER_BOOST} - u_minIter), 0.0, 1.0);
 
     float dist = 0.25 * log(max(m, 1.0001)) * sqrt(m) / dz;
     // 反復回数が下限に満たない外側の浅い領域は骨格密度を0にする
     float coreVal = (iterCount > u_minIter) ? clamp(1.0 - trap, 0.0, 1.0) : 0.0;
     return vec3(dist, coreVal, normIter);
+  }
+
+  // 3D断面を考慮した有効SDF距離と法線ベクトル計算
+  float evalEffDist(vec3 p) {
+    float d = map(p).x;
+    if (u_cutawayMode > 0.5) {
+      float inCut = min(p.x - u_cutPos.x, min(p.y - u_cutPos.y, p.z - u_cutPos.z));
+      return max(d, inCut);
+    }
+    return d;
+  }
+
+  vec3 calcNormal(vec3 p, float eps) {
+    vec2 e = vec2(eps, 0.0);
+    return normalize(vec3(
+      evalEffDist(p + e.xyy) - evalEffDist(p - e.xyy),
+      evalEffDist(p + e.yxy) - evalEffDist(p - e.yxy),
+      evalEffDist(p + e.yyx) - evalEffDist(p - e.yyx)
+    ));
   }
 
   // 擬似乱数ハッシュ関数
@@ -876,6 +930,9 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
     float accumDepth = 0.0;
     float weightSum = 0.0;
     bool hitSurface = false;
+    bool hasHitPos = false;
+    vec3 hitPos = vec3(0.0);
+    float firstHitT = 1e9;
     float isCrossSection = 0.0;
     float skipLen = u_penetration * 1.6;
 
@@ -897,7 +954,7 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
       // 初めて本体表面に到達した瞬間に、切断面(inCut ≈ 0)か外皮かを判定
       if (!hitSurface && dEff < 0.025) {
         hitSurface = true;
-        if (u_cutawayMode > 0.5 && inCut > -0.035 && inCut > d - 0.025) {
+        if (u_cutawayMode > 0.5 && u_cutDetail < 0.5 && inCut > -0.035 && inCut > d - 0.025) {
           isCrossSection = 1.0;
         }
       }
@@ -909,6 +966,14 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
       float effStep = clamp(sIn - skipLen, 0.0, inStep);
 
       if (effStep > 0.0) {
+        if (!hasHitPos) {
+          hasHitPos = true;
+          hitPos = p;
+        }
+        bool isOuterHit = !(u_cutawayMode > 0.5 && inCut > -0.035 && inCut > d - 0.025);
+        if (isOuterHit && t < firstHitT) {
+          firstHitT = t;
+        }
         float physRho = (0.20 + 0.50 * iterVal + 0.30 * orbitCore) * u_density;
         colDensity += physRho * effStep;
         effShellLen += effStep * (1.0 - isCrossSection);
@@ -926,8 +991,13 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
     float presence = 1.0 - exp(-effTotal * 6.0);
     float bodyTrans = exp(-effTotal * 6.0);
 
-    // 基準物質厚 X_ref = 1.2 で正規化し、線形／対数カラースケールを適用
-    float xNorm = colDensity / 1.2;
+    // 基準物質厚 X_ref = 1.2 で正規化（計測モード時は生値を出力、本番時はプレビュー基準で補正）
+    float rawXNorm = colDensity / 1.2;
+    if (u_calibMode > 0.5) {
+      gl_FragColor = vec4(clamp(rawXNorm * 0.25, 0.0, 1.0), (effTotal > 0.001) ? 1.0 : 0.0, 0.0, 1.0);
+      return;
+    }
+    float xNorm = max(0.0, rawXNorm * u_densCalib.x + u_densCalib.y);
     float scaledVal = (u_logColor > 0.5)
       ? (log(1.0 + 99.0 * max(xNorm, 0.0)) / log(100.0))
       : xNorm;
@@ -937,7 +1007,7 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
     // --- 1. 外部パレットによる外皮（Outer Shell）の色彩計算 ---
     float outerPhase = mappedDens * u_rainbow;
     if (u_outerReversed > 0.5 && u_outerFullRainbow > 0.5) {
-      outerPhase = (u_rainbow <= 1.01) ? (1.0 - clamp(outerPhase, 0.0, 1.0)) : -outerPhase;
+      outerPhase = 1.0 - outerPhase;
     }
     vec3 outerPal = evalPalette(outerPhase, u_outerStart, u_outerMid, u_outerEnd, u_outerFullRainbow);
     vec3 outerCol = outerPal * (0.45 + 0.55 * presence);
@@ -945,7 +1015,7 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
     // --- 2. 内部パレットによる内部骨格（Inner Core）の色彩計算 ---
     float innerPhase = mappedDens * u_rainbow;
     if (u_innerReversed > 0.5 && u_innerFullRainbow > 0.5) {
-      innerPhase = (u_rainbow <= 1.01) ? (1.0 - clamp(innerPhase, 0.0, 1.0)) : -innerPhase;
+      innerPhase = 1.0 - innerPhase;
     }
     vec3 innerPal = evalPalette(innerPhase, u_innerStart, u_innerMid, u_innerEnd, u_innerFullRainbow);
     vec3 innerCol = innerPal * (0.45 + 0.55 * presence);
@@ -953,6 +1023,86 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
     // --- 3. 外皮（外部パレット）と断面（内部パレット）の合成 ---
     float mixInner = effCoreLen / max(effTotal, 0.0001);
     vec3 structCol = mix(outerCol, innerCol, mixInner);
+
+    // 断面2D詳細描画モード：3切断面との厳密な交点を求め、最前面の切り口に反復構造を直接描画
+    bool usedCutDetail = false;
+    if (u_cutawayMode > 0.5 && u_cutDetail > 0.5) {
+      float bestT = 1e9;
+      vec3 bestP = vec3(0.0);
+      vec3 bestRes = vec3(0.0);
+      bool foundCut = false;
+
+      if (abs(rd.x) > 0.0001) {
+        float tx = (u_cutPos.x - ro.x) / rd.x;
+        if (tx > 0.2 && tx < bestT) {
+          vec3 px = ro + rd * tx;
+          if (px.y >= u_cutPos.y - 0.002 && px.z >= u_cutPos.z - 0.002 && dot(px, px) < 2.5) {
+            vec3 rx = map(px);
+            if (rx.x <= 0.012 || rx.z >= 0.999) { bestT = tx; bestP = px; bestRes = rx; foundCut = true; }
+          }
+        }
+      }
+      if (abs(rd.y) > 0.0001) {
+        float ty = (u_cutPos.y - ro.y) / rd.y;
+        if (ty > 0.2 && ty < bestT) {
+          vec3 py = ro + rd * ty;
+          if (py.x >= u_cutPos.x - 0.002 && py.z >= u_cutPos.z - 0.002 && dot(py, py) < 2.5) {
+            vec3 ry = map(py);
+            if (ry.x <= 0.012 || ry.z >= 0.999) { bestT = ty; bestP = py; bestRes = ry; foundCut = true; }
+          }
+        }
+      }
+      if (abs(rd.z) > 0.0001) {
+        float tz = (u_cutPos.z - ro.z) / rd.z;
+        if (tz > 0.2 && tz < bestT) {
+          vec3 pz = ro + rd * tz;
+          if (pz.x >= u_cutPos.x - 0.002 && pz.y >= u_cutPos.y - 0.002 && dot(pz, pz) < 2.5) {
+            vec3 rz = map(pz);
+            if (rz.x <= 0.012 || rz.z >= 0.999) { bestT = tz; bestP = pz; bestRes = rz; foundCut = true; }
+          }
+        }
+      }
+
+      if (foundCut && bestT <= firstHitT) {
+        float cutVal = clamp(bestRes.z, 0.0, 1.0);
+        float cutScaled = (u_logColor > 0.5)
+          ? (log(1.0 + 99.0 * cutVal) / log(100.0))
+          : cutVal;
+        float cutMapped = clamp((cutScaled - u_densMin) / densSpan, 0.0, 1.0);
+        float cutPhase = cutMapped * u_rainbow;
+        if (u_innerReversed > 0.5 && u_innerFullRainbow > 0.5) {
+          cutPhase = 1.0 - cutPhase;
+        }
+        structCol = evalPalette(cutPhase, u_innerStart, u_innerMid, u_innerEnd, u_innerFullRainbow);
+        hitPos = bestP;
+        hasHitPos = true;
+        presence = 1.0;
+        usedCutDetail = true;
+      }
+    }
+
+    // 法線ベースの立体陰影を重ね書き（表面吸着で段差を除去し、拡散反射・リム光・光沢を個別制御）
+    if (u_shading > 0.5 && hasHitPos && !usedCutDetail) {
+      if (skipLen < 0.001) {
+        for (int j = 0; j < ${isLimitBreak ? '10' : '4'}; j++) {
+          hitPos += rd * evalEffDist(hitPos);
+        }
+      }
+      float normalEps = ${isLimitBreak
+        ? 'max((1.25 * length(hitPos - ro)) / (min(u_resolution.x, u_resolution.y) * u_zoom), 0.00005)'
+        : '0.004'};
+      vec3 N = calcNormal(hitPos, normalEps);
+      vec3 V = -rd;
+      vec3 lightDir = normalize(vec3(0.55, 0.75, 0.65));
+      lightDir.yz *= rot(u_rot.y);
+      lightDir.xz *= rot(u_rot.x);
+      float diff = max(dot(N, lightDir), 0.0);
+      vec3 H = normalize(lightDir + V);
+      float spec = pow(max(dot(N, H), 0.0), 24.0);
+      float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+      float diffFactor = mix(1.0, 0.30 + 0.85 * diff, u_diffuse);
+      structCol = structCol * (diffFactor + rim * u_rim * 0.65) + structCol * spec * u_spec * 0.85;
+    }
 
     vec3 col = mix(vec3(0.01, 0.015, 0.025), structCol, presence);
 
@@ -983,6 +1133,7 @@ const uniforms = {
   u_density: { value: state.density },
   u_rot: { value: new THREE.Vector2(state.rotX, state.rotY) },
   u_cutawayMode: { value: state.cutawayMode },
+  u_cutDetail: { value: state.cutDetail },
   u_cutPos: { value: new THREE.Vector3(state.cutX, state.cutY, state.cutZ) },
   u_fold: { value: state.fold },
   u_julia: { value: state.julia },
@@ -995,6 +1146,12 @@ const uniforms = {
   u_densMin: { value: state.densMin },
   u_densMax: { value: state.densMax },
   u_logColor: { value: state.logColor },
+  u_shading: { value: state.shading },
+  u_diffuse: { value: state.shadeDiffuse },
+  u_rim: { value: state.shadeRim },
+  u_spec: { value: state.shadeSpec },
+  u_densCalib: { value: new THREE.Vector2(1.0, 0.0) },
+  u_calibMode: { value: 0.0 },
   u_rainbow: { value: state.rainbow },
   u_muonTracks: { value: state.muonTracks },
   u_muonCount: { value: state.muonCount },
@@ -1087,6 +1244,7 @@ function syncUniforms() {
   uniforms.u_density.value = state.density;
   uniforms.u_rot.value.set(state.rotX, state.rotY);
   uniforms.u_cutawayMode.value = state.cutawayMode;
+  uniforms.u_cutDetail.value = state.cutDetail;
   uniforms.u_cutPos.value.set(state.cutX, state.cutY, state.cutZ);
   uniforms.u_fold.value = state.fold;
   uniforms.u_julia.value = state.julia;
@@ -1099,6 +1257,10 @@ function syncUniforms() {
   uniforms.u_densMin.value = state.densMin;
   uniforms.u_densMax.value = state.densMax;
   uniforms.u_logColor.value = state.logColor;
+  uniforms.u_shading.value = state.shading;
+  uniforms.u_diffuse.value = state.shadeDiffuse;
+  uniforms.u_rim.value = state.shadeRim;
+  uniforms.u_spec.value = state.shadeSpec;
   uniforms.u_rainbow.value = state.rainbow;
   uniforms.u_muonTracks.value = state.muonTracks;
   uniforms.u_muonCount.value = state.muonCount;
@@ -1375,6 +1537,13 @@ document.getElementById('check-logcolor').addEventListener('change', (e) => {
   syncUniforms();
   requestRender(false);
 });
+const shadingOpts = document.getElementById('shading-opts');
+document.getElementById('check-shading').addEventListener('change', (e) => {
+  state.shading = e.target.checked ? 1.0 : 0.0;
+  if (shadingOpts) shadingOpts.style.display = e.target.checked ? 'block' : 'none';
+  syncUniforms();
+  requestRender(false);
+});
 bindSlider('slider-cutx', 'val-cutx', 'cutX');
 bindSlider('slider-cuty', 'val-cuty', 'cutY');
 bindSlider('slider-cutz', 'val-cutz', 'cutZ');
@@ -1388,6 +1557,9 @@ bindSlider('slider-miniter', 'val-miniter', 'minIter');
 bindSlider('slider-iter', 'val-iter', 'maxIter');
 bindSlider('slider-densmin', 'val-densmin', 'densMin');
 bindSlider('slider-densmax', 'val-densmax', 'densMax');
+bindSlider('slider-diffuse', 'val-diffuse', 'shadeDiffuse');
+bindSlider('slider-rim', 'val-rim', 'shadeRim');
+bindSlider('slider-spec', 'val-spec', 'shadeSpec');
 bindSlider('slider-rainbow', 'val-rainbow', 'rainbow');
 bindSlider('slider-tracks', 'val-tracks', 'muonTracks');
 bindSlider('slider-muon-emax', 'val-muon-emax', 'muonEmax');
@@ -1561,6 +1733,12 @@ function setCutSliderUI(x, y, z) {
   if (el) el.addEventListener('input', () => {
     if (cutAnimRaf) { cancelAnimationFrame(cutAnimRaf); cutAnimRaf = null; }
   });
+});
+
+document.getElementById('check-cutdetail').addEventListener('change', (e) => {
+  state.cutDetail = e.target.checked ? 1.0 : 0.0;
+  syncUniforms();
+  requestRender(false);
 });
 
 document.getElementById('check-cutaway').addEventListener('change', (e) => {
@@ -1763,12 +1941,12 @@ document.getElementById('btn-save').addEventListener('click', async () => {
   let hqMat = null;
 
   if (isHQ) {
-    toast.textContent = 'OPTIMIZING TILE SIZE...';
+    toast.textContent = 'CALIBRATING COLOR & TILE SIZE...';
     await new Promise(r => setTimeout(r, 50));
 
-    // 4320px・8bitで意味のある安全上限に固定（過剰計算によるロストを防止）
-    optRaySteps = 400;
-    optRayStepMin = 0.002;
+    // 奥まで確実に貫通できる歩幅(0.008 × 320 = 最大2.56)と高反復回数を設定
+    optRaySteps = 320;
+    optRayStepMin = 0.008;
     const optFractalIter = Math.min(Math.max(Math.floor(state.maxIter), 200), 300);
 
     hqMat = new THREE.ShaderMaterial({
@@ -1776,6 +1954,44 @@ document.getElementById('btn-save').addEventListener('click', async () => {
       fragmentShader: getFragmentShader(true, optRaySteps, optRayStepMin, optFractalIter),
       uniforms
     });
+
+    // 64x64 でプレビューと限界突破の密度分布（下位10%・上位90%）を計測し、色味を自動一致させる
+    const calSize = 64;
+    const calBuf = new Uint8Array(calSize * calSize * 4);
+    const measureRange = (mat) => {
+      mesh.material = mat;
+      renderer.setViewport(0, 0, calSize, calSize);
+      renderer.setScissorTest(true);
+      renderer.setScissor(0, 0, calSize, calSize);
+      uniforms.u_resolution.value.set(calSize, calSize);
+      uniforms.u_calibMode.value = 1.0;
+      renderer.render(scene, camera);
+      gl.readPixels(0, 0, calSize, calSize, gl.RGBA, gl.UNSIGNED_BYTE, calBuf);
+      const vals = [];
+      for (let i = 0; i < calBuf.length; i += 4) {
+        if (calBuf[i + 1] > 128) vals.push((calBuf[i] / 255.0) * 4.0);
+      }
+      if (vals.length < 16) return null;
+      vals.sort((a, b) => a - b);
+      return {
+        p10: vals[Math.floor(vals.length * 0.1)],
+        p90: vals[Math.floor(vals.length * 0.9)]
+      };
+    };
+
+    const prevR = measureRange(originalMaterial);
+    const hqR = measureRange(hqMat);
+    uniforms.u_calibMode.value = 0.0;
+    uniforms.u_resolution.value.set(outSize, outSize);
+
+    if (prevR && hqR && (hqR.p90 - hqR.p10) > 0.005) {
+      const scale = (prevR.p90 - prevR.p10) / (hqR.p90 - hqR.p10);
+      const offset = prevR.p10 - hqR.p10 * scale;
+      uniforms.u_densCalib.value.set(scale, offset);
+    } else {
+      uniforms.u_densCalib.value.set(1.0, 0.0);
+    }
+
     mesh.material = hqMat;
 
     // 本番シェーダーそのものを画面中央 32x32 で実測し、1タイル約150ms以内に収まる分割数を逆算
@@ -1828,15 +2044,13 @@ document.getElementById('btn-save').addEventListener('click', async () => {
   renderer.setViewport(0, 0, outSize, outSize);
   renderer.setScissorTest(true); 
 
-  const subOffsets = isHQ
-    ? [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]]
-    : [[0.0, 0.0]];
-  const totalSteps = totalTiles * subOffsets.length;
+  const subOffsets = [[0.0, 0.0]];
+  const totalSteps = totalTiles;
   let completed = 0;
 
   for (let p = 0; p < subOffsets.length; p++) {
     uniforms.u_subpixel.value.set(subOffsets[p][0], subOffsets[p][1]);
-    ctx.globalAlpha = 1.0 / (p + 1);
+    ctx.globalAlpha = 1.0;
 
     for (let y = 0; y < tiles; y++) {
       for (let x = 0; x < tiles; x++) {
@@ -1866,7 +2080,7 @@ document.getElementById('btn-save').addEventListener('click', async () => {
         completed++;
         const percent = Math.floor((completed / totalSteps) * 100);
         toast.textContent = isHQ
-          ? `RENDERING 8K (SSAA ${p + 1}/${subOffsets.length}): ${percent}% クリックで中断`
+          ? `RENDERING 8K: ${percent}% (クリックで中断)`
           : `RENDERING 4K: ${percent}% (クリックで中断)`;
         
         await new Promise(r => setTimeout(r, tileDelayMs));
@@ -1877,6 +2091,8 @@ document.getElementById('btn-save').addEventListener('click', async () => {
   }
 
   uniforms.u_subpixel.value.set(0.0, 0.0);
+  uniforms.u_densCalib.value.set(1.0, 0.0);
+  uniforms.u_calibMode.value = 0.0;
   ctx.globalAlpha = 1.0;
   canvas.removeEventListener('webglcontextlost', onContextLost);
   renderer.setScissorTest(false);
@@ -1924,6 +2140,9 @@ const sliderMap = [
   ['slider-iter', 'val-iter', 'maxIter', true],
   ['slider-densmin', 'val-densmin', 'densMin', false],
   ['slider-densmax', 'val-densmax', 'densMax', false],
+  ['slider-diffuse', 'val-diffuse', 'shadeDiffuse', false],
+  ['slider-rim', 'val-rim', 'shadeRim', false],
+  ['slider-spec', 'val-spec', 'shadeSpec', false],
   ['slider-rainbow', 'val-rainbow', 'rainbow', false],
   ['slider-tracks', 'val-tracks', 'muonTracks', false],
   ['slider-muon-emax', 'val-muon-emax', 'muonEmax', false]
@@ -1938,6 +2157,7 @@ document.getElementById('btn-export-settings').addEventListener('click', () => {
     pan: [state.pan.x, state.pan.y],
     zoom: state.zoom,
     cutawayMode: state.cutawayMode,
+    cutDetail: state.cutDetail,
     cutX: state.cutX,
     cutY: state.cutY,
     cutZ: state.cutZ,
@@ -1952,6 +2172,10 @@ document.getElementById('btn-export-settings').addEventListener('click', () => {
     densMin: state.densMin,
     densMax: state.densMax,
     logColor: state.logColor,
+    shading: state.shading,
+    shadeDiffuse: state.shadeDiffuse,
+    shadeRim: state.shadeRim,
+    shadeSpec: state.shadeSpec,
     rainbow: state.rainbow,
     muonTracks: state.muonTracks,
     muonCount: state.muonCount,
@@ -1985,70 +2209,84 @@ document.getElementById('btn-import-settings').addEventListener('click', () => {
   if (!state.isRendering) importInput.click();
 });
 
+function applySettings(d) {
+  for (const [sliderId, valId, key, isInt] of sliderMap) {
+    if (typeof d[key] === 'number' && !Number.isNaN(d[key])) {
+      state[key] = d[key];
+      const sl = document.getElementById(sliderId);
+      const sp = document.getElementById(valId);
+      if (sl) sl.value = d[key];
+      if (sp) sp.textContent = isInt ? Math.round(d[key]) : d[key].toFixed(2);
+    }
+  }
+  const minIterSl = document.getElementById('slider-miniter');
+  if (minIterSl) {
+    minIterSl.max = Math.max(0, Math.round(state.maxIter) - 1);
+    minIterSl.value = state.minIter;
+  }
+  if (typeof d.density === 'number' && d.density > 0) {
+    state.density = Math.min(100.0, Math.max(0.01, d.density));
+    if (densitySlider) densitySlider.value = Math.log10(state.density);
+    if (densityVal) densityVal.textContent = formatDensity(state.density);
+  }
+  if (typeof d.logColor === 'number') {
+    state.logColor = d.logColor;
+    const cbLog = document.getElementById('check-logcolor');
+    if (cbLog) cbLog.checked = d.logColor > 0.5;
+  }
+  if (typeof d.shading === 'number') {
+    state.shading = d.shading;
+    const cbShade = document.getElementById('check-shading');
+    if (cbShade) cbShade.checked = d.shading > 0.5;
+    if (shadingOpts) shadingOpts.style.display = d.shading > 0.5 ? 'block' : 'none';
+  }
+  if (typeof d.rotX === 'number') state.rotX = d.rotX;
+  if (typeof d.rotY === 'number') state.rotY = d.rotY;
+  if (Array.isArray(d.pan) && d.pan.length === 2) state.pan.set(d.pan[0], d.pan[1]);
+  if (typeof d.zoom === 'number') state.zoom = d.zoom;
+  if (typeof d.muonSeed === 'number') state.muonSeed = d.muonSeed;
+  if (typeof d.muonCount === 'number') {
+    state.muonCount = Math.min(1000, Math.max(0, Math.round(d.muonCount)));
+    if (trackCountSlider) trackCountSlider.value = muonCountToSlider(state.muonCount);
+    if (trackCountVal) trackCountVal.textContent = state.muonCount;
+  }
+  if (typeof d.muonCos2 === 'number') {
+    state.muonCos2 = d.muonCos2;
+    const cbCos2 = document.getElementById('check-muon-cos2');
+    if (cbCos2) cbCos2.checked = d.muonCos2 > 0.5;
+  }
+  if (typeof d.cutawayMode === 'number') {
+    state.cutawayMode = d.cutawayMode;
+    const cb = document.getElementById('check-cutaway');
+    if (cb) cb.checked = d.cutawayMode > 0.5;
+  }
+  if (typeof d.cutDetail === 'number') {
+    state.cutDetail = d.cutDetail;
+    const cbDet = document.getElementById('check-cutdetail');
+    if (cbDet) cbDet.checked = d.cutDetail > 0.5;
+  }
+  if (typeof d.outerStart === 'number') state.outerStart.setHex(d.outerStart);
+  if (typeof d.outerMid === 'number') state.outerMid.setHex(d.outerMid);
+  if (typeof d.outerEnd === 'number') state.outerEnd.setHex(d.outerEnd);
+  if (typeof d.outerFullRainbow === 'number') state.outerFullRainbow = d.outerFullRainbow;
+  if (typeof d.outerReversed === 'number') state.outerReversed = d.outerReversed;
+  if (typeof d.innerStart === 'number') state.innerStart.setHex(d.innerStart);
+  if (typeof d.innerMid === 'number') state.innerMid.setHex(d.innerMid);
+  if (typeof d.innerEnd === 'number') state.innerEnd.setHex(d.innerEnd);
+  if (typeof d.innerFullRainbow === 'number') state.innerFullRainbow = d.innerFullRainbow;
+  if (typeof d.innerReversed === 'number') state.innerReversed = d.innerReversed;
+
+  updateColorPreview();
+  syncUniforms();
+}
+
 importInput.addEventListener('change', (e) => {
   const file = e.target.files[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
     try {
-      const d = JSON.parse(reader.result);
-      for (const [sliderId, valId, key, isInt] of sliderMap) {
-        if (typeof d[key] === 'number' && !Number.isNaN(d[key])) {
-          state[key] = d[key];
-          const sl = document.getElementById(sliderId);
-          const sp = document.getElementById(valId);
-          if (sl) sl.value = d[key];
-          if (sp) sp.textContent = isInt ? Math.round(d[key]) : d[key].toFixed(2);
-        }
-      }
-      const minIterSl = document.getElementById('slider-miniter');
-      if (minIterSl) {
-        minIterSl.max = Math.max(0, Math.round(state.maxIter) - 1);
-        minIterSl.value = state.minIter;
-      }
-      if (typeof d.density === 'number' && d.density > 0) {
-        state.density = Math.min(100.0, Math.max(0.01, d.density));
-        if (densitySlider) densitySlider.value = Math.log10(state.density);
-        if (densityVal) densityVal.textContent = formatDensity(state.density);
-      }
-      if (typeof d.logColor === 'number') {
-        state.logColor = d.logColor;
-        const cbLog = document.getElementById('check-logcolor');
-        if (cbLog) cbLog.checked = d.logColor > 0.5;
-      }
-      if (typeof d.rotX === 'number') state.rotX = d.rotX;
-      if (typeof d.rotY === 'number') state.rotY = d.rotY;
-      if (Array.isArray(d.pan) && d.pan.length === 2) state.pan.set(d.pan[0], d.pan[1]);
-      if (typeof d.zoom === 'number') state.zoom = d.zoom;
-      if (typeof d.muonSeed === 'number') state.muonSeed = d.muonSeed;
-      if (typeof d.muonCount === 'number') {
-        state.muonCount = Math.min(1000, Math.max(0, Math.round(d.muonCount)));
-        if (trackCountSlider) trackCountSlider.value = muonCountToSlider(state.muonCount);
-        if (trackCountVal) trackCountVal.textContent = state.muonCount;
-      }
-      if (typeof d.muonCos2 === 'number') {
-        state.muonCos2 = d.muonCos2;
-        const cbCos2 = document.getElementById('check-muon-cos2');
-        if (cbCos2) cbCos2.checked = d.muonCos2 > 0.5;
-      }
-      if (typeof d.cutawayMode === 'number') {
-        state.cutawayMode = d.cutawayMode;
-        const cb = document.getElementById('check-cutaway');
-        if (cb) cb.checked = d.cutawayMode > 0.5;
-      }
-      if (typeof d.outerStart === 'number') state.outerStart.setHex(d.outerStart);
-      if (typeof d.outerMid === 'number') state.outerMid.setHex(d.outerMid);
-      if (typeof d.outerEnd === 'number') state.outerEnd.setHex(d.outerEnd);
-      if (typeof d.outerFullRainbow === 'number') state.outerFullRainbow = d.outerFullRainbow;
-      if (typeof d.outerReversed === 'number') state.outerReversed = d.outerReversed;
-      if (typeof d.innerStart === 'number') state.innerStart.setHex(d.innerStart);
-      if (typeof d.innerMid === 'number') state.innerMid.setHex(d.innerMid);
-      if (typeof d.innerEnd === 'number') state.innerEnd.setHex(d.innerEnd);
-      if (typeof d.innerFullRainbow === 'number') state.innerFullRainbow = d.innerFullRainbow;
-      if (typeof d.innerReversed === 'number') state.innerReversed = d.innerReversed;
-
-      updateColorPreview();
-      syncUniforms();
+      applySettings(JSON.parse(reader.result));
       requestRender(false);
       showWarningToast('設定を読み込みました', 2000);
     } catch (err) {
@@ -2095,8 +2333,10 @@ const I18N = {
     power: 'フラクタル次数 (n)', julia: 'ジュリア集合ブレンド',
     fold: '空間折り返し（対称化）', twist: '空間のねじれ',
     iterRange: '反復回数', min: '下限', max: '上限',
-    density: '密度', penetration: '透明度', densRange: '描画密度範囲', logColor: '対数カラースケール',
+    density: '密度', penetration: '透明度', densRange: '描画密度範囲', logColor: '対数カラースケール', shading: '立体陰影',
+    shadeDiffuse: '拡散反射', shadeRim: 'リム光', shadeSpec: '光沢',
     cutaway: '3D断面切り取り (x > a, y > b, z > c)',
+    cutDetail: '断面2D詳細描画（反復構造を直接表示）',
     cutX: '断面位置 a (X)', cutY: '断面位置 b (Y)', cutZ: '断面位置 c (Z)',
     outerPal: '外部パレット', innerPal: '内部パレット', palCycles: 'パレット使用回数',
     pCherenkov: 'チェレンコフ', pMagma: 'マグマ', pConcrete: 'コンクリート', pPyramid: 'ピラミッド',
@@ -2120,8 +2360,10 @@ const I18N = {
     power: 'Fractal Power (n)', julia: 'Julia Set Blend',
     fold: 'Space Folding (Symmetry)', twist: 'Space Twist',
     iterRange: 'Iterations', min: 'Min', max: 'Max',
-    density: 'Density', penetration: 'Transparency', densRange: 'Render Density Range', logColor: 'Log Color Scale',
+    density: 'Density', penetration: 'Transparency', densRange: 'Render Density Range', logColor: 'Log Color Scale', shading: '3D Shading',
+    shadeDiffuse: 'Diffuse', shadeRim: 'Rim Light', shadeSpec: 'Specular',
     cutaway: '3D Cutaway (x > a, y > b, z > c)',
+    cutDetail: '2D Detailed Cross-Section',
     cutX: 'Cut Position a (X)', cutY: 'Cut Position b (Y)', cutZ: 'Cut Position c (Z)',
     outerPal: 'Outer Palette', innerPal: 'Inner Palette', palCycles: 'Palette Cycles',
     pCherenkov: 'Cherenkov', pMagma: 'Magma', pConcrete: 'Concrete', pPyramid: 'Pyramid',
@@ -2179,9 +2421,20 @@ if (btnMuonPlay) btnMuonPlay.addEventListener('click', () => setTimeout(syncDyna
 
 applyLanguage(currentLang);
 
-// 初期描画
-updateColorPreview();
-updateSize();
+// 初期描画（サーバーに default.json があれば自動で適用）
+(async () => {
+  try {
+    const res = await fetch('./default.json', { cache: 'no-cache' });
+    if (res.ok) {
+      const data = await res.json();
+      applySettings(data);
+    }
+  } catch (e) {
+    // default.json が存在しない・ローカル実行時などは初期値のまま起動
+  }
+  updateColorPreview();
+  updateSize();
+})();
 </script>
 </body>
 </html>
