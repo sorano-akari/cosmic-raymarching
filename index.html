@@ -1026,9 +1026,9 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
     float mixInner = effCoreLen / max(effTotal, 0.0001);
     vec3 structCol = mix(outerCol, innerCol, mixInner);
 
-    // 断面2D詳細描画モード：3切断面との厳密な交点を求め、最前面の切り口に反復構造を直接描画
+    // 断面2D詳細描画モード（カットアウェイON時は上書き、OFF時は通常画像へ覆い焼き合成）
     bool usedCutDetail = false;
-    if (u_cutawayMode > 0.5 && u_cutDetail > 0.5) {
+    if (u_cutDetail > 0.5) {
       float bestT = 1e9;
       vec3 bestP = vec3(0.0);
       vec3 bestRes = vec3(0.0);
@@ -1065,7 +1065,7 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
         }
       }
 
-      if (foundCut && bestT <= firstHitT) {
+      if (foundCut && (u_cutawayMode < 0.5 || bestT <= firstHitT)) {
         float cutVal = clamp(bestRes.z, 0.0, 1.0);
         float cutScaled = (u_logColor > 0.5)
           ? (log(1.0 + 99.0 * cutVal) / log(100.0))
@@ -1075,11 +1075,20 @@ function getFragmentShader(isLimitBreak, optRaySteps = 400, optRayStepMin = 0.00
         if (u_innerReversed > 0.5 && u_innerFullRainbow > 0.5) {
           cutPhase = 1.0 - cutPhase;
         }
-        structCol = evalPalette(cutPhase, u_innerStart, u_innerMid, u_innerEnd, u_innerFullRainbow);
-        hitPos = bestP;
-        hasHitPos = true;
-        presence = 1.0;
-        usedCutDetail = true;
+        vec3 cutCol = evalPalette(cutPhase, u_innerStart, u_innerMid, u_innerEnd, u_innerFullRainbow);
+
+        if (u_cutawayMode > 0.5) {
+          structCol = cutCol;
+          hitPos = bestP;
+          hasHitPos = true;
+          presence = 1.0;
+          usedCutDetail = true;
+        } else {
+          // 通常の透過像に対する覆い焼き（Color Dodge）＋わずかな発光加算
+          vec3 dodgeCol = structCol / max(vec3(1.0) - cutCol * 0.85, vec3(0.15));
+          structCol = clamp(mix(structCol, dodgeCol, 0.75) + cutCol * 0.22, 0.0, 1.0);
+          presence = max(presence, 0.85);
+        }
       }
     }
 
