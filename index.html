@@ -2327,43 +2327,42 @@ function stopDemoSpin(restoreFullRes = true) {
   }
 }
 
+function startDemoSpin() {
+  if (state.isRendering || state.demoPlaying) return;
+  state.demoPlaying = true;
+  if (typeof syncDynamicLabels === 'function') syncDynamicLabels();
+
+  const startTs = performance.now();
+  const startRotX = state.rotX;
+  const startRotY = state.rotY;
+  if (!state.muonAnimPlaying) setCanvasResolution(0.65);
+
+  const stepDemo = (now) => {
+    if (!state.demoPlaying || state.isRendering) {
+      demoSpinRaf = null;
+      return;
+    }
+    const elapsed = (now - startTs) * 0.001;
+    // 水平10秒/周・上下17秒/周の互いに素な周期で全球のあらゆる角度を網羅
+    state.rotX = startRotX + elapsed * (Math.PI * 2.0 / 10.0);
+    state.rotY = startRotY + elapsed * (Math.PI * 2.0 / 17.0);
+    syncUniforms();
+    if (!state.muonAnimPlaying) renderer.render(scene, camera);
+
+    demoSpinRaf = requestAnimationFrame(stepDemo);
+  };
+  demoSpinRaf = requestAnimationFrame(stepDemo);
+}
+
 if (btnDemoSpin) {
   btnDemoSpin.addEventListener('click', (e) => {
     e.stopPropagation();
     if (state.isRendering) return;
     if (state.demoPlaying) {
       stopDemoSpin(true);
-      return;
+    } else {
+      startDemoSpin();
     }
-    state.demoPlaying = true;
-    syncDynamicLabels();
-
-    const duration = 16000; // 16秒で720°回転
-    const startTs = performance.now();
-    const startRotX = state.rotX;
-    const startRotY = state.rotY;
-    if (!state.muonAnimPlaying) setCanvasResolution(0.65);
-
-    const stepDemo = (now) => {
-      if (!state.demoPlaying || state.isRendering) {
-        demoSpinRaf = null;
-        return;
-      }
-      const p = Math.min((now - startTs) / duration, 1.0);
-      // 最初と最後を滑らかに加減速するイージング（720° = 4π）
-      const ease = 0.5 - 0.5 * Math.cos(p * Math.PI);
-      state.rotX = startRotX + ease * Math.PI * 4.0;
-      state.rotY = startRotY + Math.sin(p * Math.PI * 2.0) * 0.35;
-      syncUniforms();
-      if (!state.muonAnimPlaying) renderer.render(scene, camera);
-
-      if (p < 1.0) {
-        demoSpinRaf = requestAnimationFrame(stepDemo);
-      } else {
-        stopDemoSpin(true);
-      }
-    };
-    demoSpinRaf = requestAnimationFrame(stepDemo);
   });
 }
 
@@ -2500,6 +2499,7 @@ applyLanguage(currentLang);
   }
   updateColorPreview();
   updateSize();
+  startDemoSpin();
 })();
 </script>
 </body>
