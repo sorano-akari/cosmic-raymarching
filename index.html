@@ -185,6 +185,7 @@
   <div class="panel-header" id="panel-toggle">
     <span class="panel-title">COSMIC RAYMARCHING</span>
     <div class="header-actions">
+      <button class="header-btn" id="btn-demo-spin" data-i18n="demoPlay" title="720°回転デモ">▶ デモ</button>
       <button class="header-btn" id="btn-reset-view" data-i18n="resetView" title="視点リセット">↺ 視点</button>
       <button class="header-btn" id="btn-lang">EN</button>
       <button class="toggle-btn" id="toggle-label">▼ 閉じる</button>
@@ -485,6 +486,7 @@ const state = {
   muonSeed: 1.0,
   muonCos2: 1.0,
   muonEmax: 2.50,
+  demoPlaying: false,
   muonAnimPlaying: false,
   muonAnimMode: 0.0, // 0: 静止画, 1: 累積, 2: リアル
   muonAnimTime: 0.0,
@@ -2309,11 +2311,72 @@ if (selectMuonAnim) {
 }
 updateRealModeUI();
 
+// --- 720°回転デモアニメーション ---
+const btnDemoSpin = document.getElementById('btn-demo-spin');
+let demoSpinRaf = null;
+
+function stopDemoSpin(restoreFullRes = true) {
+  if (demoSpinRaf) {
+    cancelAnimationFrame(demoSpinRaf);
+    demoSpinRaf = null;
+  }
+  state.demoPlaying = false;
+  if (typeof syncDynamicLabels === 'function') syncDynamicLabels();
+  if (restoreFullRes && !state.isRendering && !state.muonAnimPlaying) {
+    requestRender(false);
+  }
+}
+
+if (btnDemoSpin) {
+  btnDemoSpin.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (state.isRendering) return;
+    if (state.demoPlaying) {
+      stopDemoSpin(true);
+      return;
+    }
+    state.demoPlaying = true;
+    syncDynamicLabels();
+
+    const duration = 16000; // 16秒で720°回転
+    const startTs = performance.now();
+    const startRotX = state.rotX;
+    const startRotY = state.rotY;
+    if (!state.muonAnimPlaying) setCanvasResolution(0.65);
+
+    const stepDemo = (now) => {
+      if (!state.demoPlaying || state.isRendering) {
+        demoSpinRaf = null;
+        return;
+      }
+      const p = Math.min((now - startTs) / duration, 1.0);
+      // 最初と最後を滑らかに加減速するイージング（720° = 4π）
+      const ease = 0.5 - 0.5 * Math.cos(p * Math.PI);
+      state.rotX = startRotX + ease * Math.PI * 4.0;
+      state.rotY = startRotY + Math.sin(p * Math.PI * 2.0) * 0.35;
+      syncUniforms();
+      if (!state.muonAnimPlaying) renderer.render(scene, camera);
+
+      if (p < 1.0) {
+        demoSpinRaf = requestAnimationFrame(stepDemo);
+      } else {
+        stopDemoSpin(true);
+      }
+    };
+    demoSpinRaf = requestAnimationFrame(stepDemo);
+  });
+}
+
+// キャンバス操作時にデモ回転を自動停止
+canvas.addEventListener('mousedown', () => { if (state.demoPlaying) stopDemoSpin(false); });
+canvas.addEventListener('touchstart', () => { if (state.demoPlaying) stopDemoSpin(false); }, { passive: true });
+
 // --- 視点リセット ---
 const btnResetView = document.getElementById('btn-reset-view');
 if (btnResetView) {
   btnResetView.addEventListener('click', (e) => {
     e.stopPropagation();
+    if (state.demoPlaying) stopDemoSpin(false);
     state.rotX = 0.40;
     state.rotY = 0.25;
     state.pan.set(0.0, 0.0);
@@ -2327,6 +2390,7 @@ if (btnResetView) {
 const I18N = {
   ja: {
     hint: '左ドラッグ / 1本指 : 3D回転<br>右(Shift)ドラッグ / 2本指 : 平行移動<br>ホイール / ピンチ : 拡大縮小',
+    demoPlay: '▶ デモ', demoStop: '■ 停止',
     resetView: '↺ 視点', closePanel: '▼ 閉じる', openPanel: '▲ 開く',
     secFractal: '1. フラクタル形状', secDensity: '2. 密度・透過・断面',
     secColor: '3. カラー', secMuon: '4. ミュオン飛跡', secOptics: '5. 光学設定（高負荷） ▾',
@@ -2354,6 +2418,7 @@ const I18N = {
   },
   en: {
     hint: 'Left Drag / 1-Finger : Orbit<br>Right(Shift) Drag / 2-Finger : Pan<br>Wheel / Pinch : Zoom',
+    demoPlay: '▶ Demo', demoStop: '■ Stop',
     resetView: '↺ Reset', closePanel: '▼ Close', openPanel: '▲ Open',
     secFractal: '1. Fractal Geometry', secDensity: '2. Density & Cross-Section',
     secColor: '3. Color Palette', secMuon: '4. Muon Tracks', secOptics: '5. Optics (Heavy) ▾',
@@ -2388,6 +2453,7 @@ function syncDynamicLabels() {
   const dict = I18N[currentLang];
   if (toggleLabel) toggleLabel.textContent = uiPanel.classList.contains('collapsed') ? dict.openPanel : dict.closePanel;
   if (btnMuonPlay) btnMuonPlay.textContent = state.muonAnimPlaying ? dict.stop : dict.play;
+  if (btnDemoSpin) btnDemoSpin.textContent = state.demoPlaying ? dict.demoStop : dict.demoPlay;
 }
 
 function applyLanguage(lang) {
